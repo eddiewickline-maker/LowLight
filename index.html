@@ -87,7 +87,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </div>
 <div class="ov" id="dlg" hidden><div class="box"><h2 id="dT"></h2><p id="dP"></p><span class="more">tap or press JUMP ▸</span></div></div>
 <div class="ov" id="pause" hidden><div class="card"><h1 style="font-size:56px">Paused</h1><button class="go" id="bRes">Resume</button><button class="go" id="bRestart">Restart this level</button><button class="go" id="bQuit">Back to title</button></div></div>
-<div class="ov" id="end" hidden><div class="card"><h1>The End</h1><p class="sub">Rook saved his mom, and the porch lights of Lowmere are on again. Thanks for playing!</p><button class="go" id="bAgain">Back to title</button></div></div>
+<div class="ov" id="end" hidden><div class="card"><h1 id="endH">The End?</h1><p class="sub" id="endP"></p><button class="go" id="bPart2">Play Part Two</button><button class="go" id="bAgain">Back to title</button></div></div>
 
 <script>
 {
@@ -128,7 +128,7 @@ function sfx(n){if(!AC||muted)return;const s=SFX[n];const t=AC.currentTime,g=AC.
   else{const o=AC.createOscillator();o.type=s[3];o.frequency.setValueAtTime(s[0],t);o.frequency.exponentialRampToValueAtTime(s[1],t+s[2]);o.connect(g);o.start(t);o.stop(t+s[2]+.02);}}
 
 /* ---------- level builder ---------- */
-function mk(w){const g=[];for(let y=0;y<16;y++)g.push(Array(w).fill('.'));const b={g,w,arena:null,pistons:[],coasts:[],
+function mk(w){const g=[];for(let y=0;y<16;y++)g.push(Array(w).fill('.'));const b={g,w,arena:null,pistons:[],coasts:[],bps:[],
   R(x0,x1,y0,y1,c){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(x>=0&&x<w&&y>=0&&y<16)g[y][x]=c;},
   S(x,y,c){b.R(x,x,y,y,c);},
   G(x0,x1){b.R(x0,x1,12,15,'#');},
@@ -137,6 +137,7 @@ function mk(w){const g=[];for(let y=0;y<16;y++)g.push(Array(w).fill('.'));const 
   wire(x0,x1,y){b.R(x0,x1,y,y,'r');},
   pis(x,y,dir,len,sticky){b.S(x,y,'p');b.pistons.push({x,y,dx:dir==='R'?1:dir==='L'?-1:0,dy:dir==='U'?-1:dir==='D'?1:0,len,sticky:!!sticky,ext:false});},
   coaster(pts,gaps){b.coasts.push({pts,gaps});},
+  bp(x0,yb,rows,name,sx,dx){const cells=[];rows.forEach((r,i)=>{const y=yb-(rows.length-1-i);for(let j=0;j<r.length;j++)if(r[j]==='#'){b.S(x0+j,y,'k');cells.push([x0+j,y]);}});b.S(sx,11,'Z');const door=[];if(dx!=null){b.ceil(dx-1,dx+1,8);b.R(dx,dx,9,11,'O');door.push(dx+',9',dx+',10',dx+',11');}b.bps.push({name,cells,sign:sx+',11',door,done:false});},
   A(x0,x1){b.arena={x0,x1};b.R(x0,x1,0,1,'#');b.R(x0,x0,2,5,'#');b.R(x1,x1,2,5,'#');b.R(x0,x0,6,11,'g');b.R(x1,x1,6,11,'g');}};return b;}
 
 const POWERS={
@@ -158,6 +159,12 @@ const PALS={
   site:{bg1:'#0a0f12',bg2:'#16222a',st:'#2b3238',top:'#9aa6ae',crk:'#495259',far:'#0f171c',near:'#162128',dark:'rgba(3,6,8,.82)',kind:'site'},
   tunnel:{bg1:'#0a0a12',bg2:'#181629',st:'#25222f',top:'#5c5470',crk:'#3e3a4a',far:'#110f1c',near:'#191626',dark:'rgba(4,3,9,.85)',kind:'cave'},
   hollow:{bg1:'#050a09',bg2:'#0f1e19',st:'#1c2621',top:'#3f5a4b',crk:'#35443b',far:'#0a1411',near:'#0f1c17',dark:'rgba(2,6,5,.83)',kind:'cave'},
+  dawn:{bg1:'#2a3858',bg2:'#c98a6e',st:'#2e3444',top:'#6a8a5a',crk:'#4f5566',far:'#3a4266',near:'#2c3350',dark:'rgba(10,12,24,.38)',kind:'town'},
+  farm:{bg1:'#3a5070',bg2:'#d0a070',st:'#3a2e22',top:'#5f8a3a',crk:'#5a4a38',far:'#4a5a50',near:'#3a4a38',dark:'rgba(8,8,12,.3)',kind:'cliffs'},
+  forest:{bg1:'#0c1a14',bg2:'#1c3020',st:'#2a261e',top:'#3f7a34',crk:'#4a4234',far:'#102016',near:'#16281a',dark:'rgba(2,6,3,.66)',kind:'forest'},
+  bog:{bg1:'#132418',bg2:'#2a4024',st:'#26302a',top:'#6aa04a',crk:'#3e4a40',far:'#18301e',near:'#203a24',dark:'rgba(3,8,4,.55)',kind:'forest'},
+  sky:{bg1:'#3a5a8a',bg2:'#c0b0a0',st:'#3a3e4a',top:'#8aa07a',crk:'#555a66',far:'#5a6a8a',near:'#4a5878',dark:'rgba(8,10,20,.2)',kind:'cliffs'},
+  fort:{bg1:'#1a2030',bg2:'#3a3a40',st:'#3a3a3e',top:'#7a8a6a',crk:'#555558',far:'#262a36',near:'#2e323c',dark:'rgba(6,6,10,.55)',kind:'site'},
   heart:{bg1:'#0a0410',bg2:'#1c0820',st:'#221626',top:'#6a3a72',crk:'#3e2a46',far:'#14081a',near:'#1c0c24',dark:'rgba(6,2,9,.8)',kind:'heart'}};
 
 const LEVELS=[
@@ -375,14 +382,144 @@ const LEVELS=[
   b.S(114,11,'K');b.S(116,11,'N');
   b.R(120,120,2,8,'#');b.R(124,130,2,11,'#');b.S(128,1,'u');b.pit(132,136,'L');b.S(139,11,'m');
   b.S(142,11,'X');b.R(145,145,0,11,'#');}},
-{name:'The Heart of the Signal',w:50,boss:'queen',bossName:'The Hollow Queen',pal:PALS.heart,
+{name:'The Heart of the Signal',w:50,boss:'queen',bossName:'The Hollow Queen',pal:PALS.heart,ending:1,
  intro:[['Level 13: The Heart of the Signal','At the bottom of everything there is a room made of static.'],['','And in the middle of it, humming Rook\'s bedtime song backwards, is something wearing Mom\'s face.']],
  notes:["The hum is a song now. Rook's bedtime song. 'Hush now, little lantern, the dark is only sleeping...' Backwards.",
   "Last lantern. Whatever happens next, Mom is in there somewhere. Use the light."],
  build:b=>{b.G(0,49);b.R(0,0,0,11,'#');
   b.S(2,11,'@');b.S(5,11,'N');b.S(9,11,'H');b.S(12,11,'K');b.S(14,11,'N');
   b.A(18,46);b.R(22,24,8,8,'-');b.R(39,41,8,8,'-');b.R(29,34,5,5,'-');b.S(32,8,'b');
+  b.R(47,49,0,11,'#');}},
+{name:'The Morning After',w:130,pal:PALS.dawn,
+ intro:[['Part Two: Rebuilding Lowmere','The next morning, the sun came up over Lowmere for the first time in a week.'],['','The Signal was asleep. But it had left Static all over town: Hollows still wandering around, gates jammed shut, bridges broken.'],['','Mom handed Rook a walkie-talkie and a bag for stones. "You fixed me," she said. "Let\'s go fix everything else."'],['Level 14: The Morning After','Somewhere out past town, something small and staticky giggled. It sounded a lot like Rook.']],
+ notes:["MOM ON THE WALKIE: 'See the glowing outlines? Those are blueprints. Grab the stone crates, stand close, and press BUILD to fill them in. The sign tells you what you're building, and the gate opens when it's done.'",
+  "MOM ON THE WALKIE: 'Green blocks are slime. Jump onto one and BOING! Hold JUMP when you land to bounce even higher.'",
+  "MOM ON THE WALKIE: 'Blueprint too tall to reach? Jump, and press BUILD in mid-air. A block pops in right under your feet.'",
+  "MOM ON THE WALKIE: 'Build a base here. Every gate in town is wired to a blueprint now. That was my idea. You're welcome.'"],
+ build:b=>{b.G(0,129);b.R(0,0,0,11,'#');
+  b.S(2,11,'@');b.S(4,11,'N');b.S(8,11,'+');b.S(10,11,'+');
+  b.pit(16,23);b.bp(16,12,['########'],'BRIDGE',13,26);
+  b.S(29,11,'N');b.R(32,34,12,12,'E');b.R(36,37,5,11,'#');b.S(41,11,'e');b.S(44,11,'+');
+  b.S(46,11,'K');b.S(48,11,'N');b.S(50,11,'+');b.S(52,11,'+');b.bp(55,11,['####','.##.','.##.','.##.','.##.'],'WATCHTOWER',53,63);
+  b.pit(68,90);b.R(72,73,10,10,'E');b.R(79,80,9,9,'E');b.R(86,87,10,10,'E');b.S(76,5,'f');
+  b.S(94,11,'K');b.S(95,11,'+');b.S(96,11,'N');b.S(97,11,'+');b.S(98,11,'+');b.bp(102,11,['.####.','######','#....#','#....#'],'BASE',100,111);
+  b.S(116,11,'h');b.S(120,11,'j');b.S(125,11,'X');b.R(129,129,0,11,'#');}},
+{name:'Miller Farm Road',w:140,pal:PALS.farm,
+ intro:[['Level 15: Miller Farm Road','Out past the edge of town the farms are quiet. The cows are fine. The cows are always fine.']],
+ notes:["MOM ON THE WALKIE: 'The Millers' old barn fell down years ago. Build them a new one. The sign shows you the shape.'",
+  "Slime in the ditch! Bounce your way across.",
+  "MOM ON THE WALKIE: 'That cliff is steep. Build some stairs. Bottom step first.'",
+  "A note pinned to a fence post: 'To whoever is fixing things: THANK YOU. -The Millers. P.S. Somebody who looks just like you stole our pie.'"],
+ build:b=>{b.G(0,139);b.R(0,0,0,11,'#');
+  b.S(2,11,'@');b.S(4,11,'N');b.S(12,11,'j');b.S(14,11,'+');b.S(16,11,'+');b.S(18,11,'+');
+  b.bp(22,11,['..##..','.####.','######','#....#','#....#'],'BARN',20,31);
+  b.S(34,11,'K');b.S(40,11,'h');b.S(44,11,'N');b.pit(48,56);b.R(51,52,12,12,'E');
+  b.S(60,11,'N');b.S(62,11,'+');b.S(63,11,'+');b.S(64,11,'+');b.S(65,11,'+');
+  b.bp(68,11,['.....#','....##','...###','..####','.#####','######'],'STAIRS',66,null);b.R(74,95,5,11,'#');
+  b.S(80,4,'e');b.S(86,2,'f');b.S(90,4,'K');
+  b.S(100,11,'N');b.S(104,11,'u');b.S(110,11,'j');b.S(118,11,'h');b.R(124,126,12,12,'E');b.R(128,129,7,11,'#');
+  b.S(134,11,'X');b.R(139,139,0,11,'#');}},
+{name:'Whispering Woods',w:140,pal:PALS.forest,
+ intro:[['Level 16: Whispering Woods','The trees here whisper. Mostly they whisper "Rook." Sometimes they whisper "pie."']],
+ notes:["MOM ON THE WALKIE: 'Watch the treetops. Droppers love trees.'",
+  "MOM ON THE WALKIE: 'Build a watchtower to get up onto that ridge. From up there you can see where the Echo went.'",
+  "Bouncy slime pads over the thorn pit. Boing, boing, boing!",
+  "Footprints in the mud, exactly the size of Rook's sneakers. Rook has never been here before."],
+ build:b=>{b.G(0,139);b.R(0,0,0,11,'#');
+  b.S(2,11,'@');b.S(4,11,'N');b.ceil(10,30,3);b.S(14,4,'c');b.S(22,4,'c');b.S(27,4,'c');b.S(19,11,'e');
+  b.S(33,11,'N');b.S(34,11,'+');b.S(35,11,'+');b.S(36,11,'+');b.S(37,11,'+');
+  b.bp(41,11,['#####','.###.','.###.','.###.','.###.','.###.'],'WATCHTOWER',39,null);b.R(48,60,4,11,'#');b.S(54,3,'h');
+  b.S(64,11,'K');b.S(66,11,'N');
+  b.pit(70,92);b.R(74,75,11,11,'E');b.R(80,81,10,10,'E');b.R(86,87,11,11,'E');b.S(78,5,'f');b.S(84,5,'f');
+  b.S(93,11,'+');b.S(95,11,'+');b.pit(97,105,'Y');b.bp(97,12,['#########'],'BRIDGE',94,108);
+  b.S(112,11,'j');b.S(116,11,'K');b.S(118,11,'N');b.S(122,11,'i');b.S(128,11,'h');
+  b.S(135,11,'X');b.R(139,139,0,11,'#');}},
+{name:'The Slime Bog',w:130,boss:'slimeking',bossName:'The Slime King',pal:PALS.bog,
+ intro:[['Level 17: The Slime Bog','Everything here is green, wobbly and slightly sticky. Including the air.']],
+ notes:["MOM ON THE WALKIE: 'The slime here is extra bouncy. Hold JUMP as you land to go really high.'",
+  "MOM ON THE WALKIE: 'Build a safe house and the gate will open. And Rook? Something big is burping out there.'",
+  "A crown-shaped dent in the mud. And a trail of slime. A LOT of slime."],
+ build:b=>{b.G(0,129);b.R(0,0,0,11,'#');
+  b.S(2,11,'@');b.S(4,11,'N');b.pit(10,14,'Y');b.S(18,11,'j');b.R(22,24,12,12,'E');b.R(26,27,5,11,'#');
+  b.pit(32,50,'Y');b.R(34,35,11,11,'E');b.R(40,41,10,10,'E');b.R(46,47,11,11,'E');b.S(43,5,'f');
+  b.S(54,11,'K');b.S(56,11,'N');b.S(57,11,'+');b.S(58,11,'+');b.bp(62,11,['#####','#...#','#...#'],'SAFE HOUSE',60,70);
+  b.S(74,11,'j');b.S(78,11,'j');b.S(82,11,'h');b.S(86,11,'K');b.S(88,11,'N');
+  b.A(92,120);b.R(97,99,8,8,'-');b.R(113,115,8,8,'-');b.S(108,10,'b');
+  b.S(125,11,'X');b.R(129,129,0,11,'#');}},
+{name:'Ridge Road',w:140,pal:PALS.sky,
+ intro:[['','The Slime King pops like a giant bubble, and a hundred happy little slimes hop off into the bog.'],['Level 18: Ridge Road','The road out of the valley climbs a ridge. The old mine cart line runs right along the top.']],
+ notes:["MOM ON THE WALKIE: 'Stairs again! Big ones. You've got this.'",
+  "One more cart ride along the ridge. JUMP at the red signs!",
+  "MOM ON THE WALKIE: 'Build a lookout. The gate opens when it's done, and from up there you can see the radio ruins.'"],
+ build:b=>{b.G(0,139);b.R(0,0,0,11,'#');
+  b.S(2,11,'@');b.S(4,11,'N');b.S(10,11,'h');b.S(12,11,'+');b.S(13,11,'+');b.S(14,11,'+');
+  b.bp(18,11,['....#','...##','..###','.####','#####'],'STAIRS',16,null);b.R(23,40,6,11,'#');b.S(30,5,'e');b.S(36,5,'t');
+  b.S(44,11,'K');b.S(46,11,'N');
+  b.pit(52,96);b.coaster([[47.5,12],[52,12],[57,8],[63,8],[68,4],[74,4],[79,9],[85,9],[90,6],[95,11],[98,12],[101,12]],[[64.5,66.5],[80.5,82.5],[91,93]]);b.S(70,1,'f');b.S(88,3,'f');
+  b.S(104,11,'K');b.S(106,11,'+');b.S(107,11,'N');b.S(109,11,'+');b.bp(110,11,['###','.#.','.#.','.#.'],'LOOKOUT',108,117);
+  b.S(122,11,'u');b.S(128,11,'h');b.S(135,11,'X');b.R(139,139,0,11,'#');}},
+{name:'The Radio Ruins',w:140,pal:PALS.site,
+ intro:[['Level 19: The Radio Ruins','What is left of KLOW\'s old broadcast station. Every speaker is playing the same tiny giggle, over and over.']],
+ notes:["MOM ON THE WALKIE: 'The Echo copies whatever it hears. It heard the Signal for a whole week. Now it's heard you. Build a base so we have somewhere safe to work.'",
+  "TNT and rubble. You know the drill: HIT it and RUN.",
+  "MOM ON THE WALKIE: 'Rebuild the radio tower. If we can talk to the Echo, maybe we won't have to fight it.'"],
+ build:b=>{b.G(0,139);b.R(0,0,0,11,'#');
+  b.S(2,11,'@');b.S(4,11,'N');b.S(12,11,'i');b.R(19,21,9,9,'=');b.S(20,8,'t');
+  b.S(24,11,'+');b.S(25,11,'+');b.S(26,11,'+');b.bp(30,11,['.####.','######','#....#','#....#'],'BASE',28,38);
+  b.S(41,11,'K');b.S(48,11,'m');b.S(52,11,'m');b.S(56,11,'N');b.ceil(58,64,9);b.S(59,11,'n');b.R(60,61,10,11,'%');
+  b.R(70,71,12,12,'E');b.R(73,80,5,5,'=');b.S(77,4,'t');b.S(84,11,'K');b.S(86,11,'N');b.S(88,11,'+');b.S(89,11,'+');
+  b.bp(94,11,['.#.','###','.#.','.#.','.#.','.#.'],'RADIO TOWER',91,102);
+  b.S(108,11,'i');b.S(115,11,'u');b.S(120,11,'j');b.S(126,11,'h');b.S(135,11,'X');b.R(139,139,0,11,'#');}},
+{name:'Iron Ridge',w:134,boss:'watchman',bossName:'The Iron Watchman',pal:PALS.foundry,
+ intro:[['Level 20: Iron Ridge','The radio tower works! The Echo answered with one word: "Ridge." Then a giggle. Then static.']],
+ notes:["MOM ON THE WALKIE: 'Lava and fire vents. Careful, kiddo. The slime blocks can bounce you over.'",
+  "MOM ON THE WALKIE: 'Build a bridge over the lava. Something big and metal is stomping around up ahead. I think the Echo woke up the old fire-lookout robot.'"],
+ build:b=>{b.G(0,133);b.R(0,0,0,11,'#');
+  b.S(2,11,'@');b.S(4,11,'N');b.pit(12,16,'L');b.S(20,12,'J');b.S(24,12,'J');b.S(30,11,'u');
+  b.pit(36,50,'L');b.R(39,40,11,11,'E');b.R(45,46,10,10,'E');
+  b.S(54,11,'K');b.S(56,11,'N');b.S(58,11,'+');b.S(59,11,'+');b.pit(62,70,'L');b.bp(62,12,['#########'],'BRIDGE',60,73);
+  b.R(77,79,9,9,'=');b.S(78,8,'t');b.S(84,11,'h');b.S(90,11,'K');
+  b.A(94,122);b.R(98,100,8,8,'-');b.R(116,118,8,8,'-');b.S(110,9,'b');
+  b.S(128,11,'X');b.R(133,133,0,11,'#');}},
+{name:'The Sky Bridges',w:150,pal:PALS.sky,
+ intro:[['','The Iron Watchman sits down with a big clanky sigh and switches itself off for a nap.'],['Level 21: The Sky Bridges','Now the Echo\'s giggle is coming from way up high, where the old cliff bridges used to be.']],
+ notes:["MOM ON THE WALKIE: 'Slime pillars all the way across. Bounce, double jump, repeat. Don't look down. Actually, DO look down, so you can see where you're landing.'",
+  "MOM ON THE WALKIE: 'The sky bridge fell down years ago. Build a new one!'",
+  "Crumbly boards and slime pads. Keep moving!"],
+ build:b=>{b.G(0,149);b.R(0,0,0,11,'#');
+  b.S(2,11,'@');b.S(4,11,'N');b.pit(10,40);
+  for(const [x,y] of [[13,10],[21,8],[29,9],[37,10]]){b.R(x,x+1,y+1,15,'#');b.R(x,x+1,y,y,'E');}
+  b.S(25,4,'f');
+  b.S(44,11,'K');b.S(46,11,'N');b.S(48,11,'+');b.S(49,11,'+');b.S(50,11,'+');b.pit(53,66);b.bp(53,12,['##############'],'SKY BRIDGE',51,69);b.S(58,6,'f');b.S(63,6,'f');
+  b.R(74,74,2,8,'#');b.R(78,84,2,11,'#');b.S(76,5,'f');b.S(82,1,'e');
+  b.S(88,11,'K');b.S(90,11,'N');
+  b.pit(94,120);b.R(97,98,10,10,'F');b.R(103,104,11,11,'E');b.R(109,110,9,9,'F');b.R(115,116,11,11,'E');
+  b.S(124,11,'K');b.S(126,11,'+');b.S(127,11,'+');b.bp(130,11,['#####','#...#','#...#'],'GATEHOUSE',128,138);
+  b.S(142,11,'h');b.S(145,11,'X');b.R(149,149,0,11,'#');}},
+{name:'The Old Fort',w:150,pal:PALS.fort,
+ intro:[['Level 22: The Old Fort','The Echo\'s trail leads to Fort Lowmere, a crumbly stone fort from a hundred years ago.']],
+ notes:["MOM ON THE WALKIE: 'Rebuild the castle tower. Forts need towers. That's just the rules.'",
+  "TNT, sticky pistons and lava. This fort has everything.",
+  "MOM ON THE WALKIE: 'Bounce over the wall, then build the drawbridge. The Echo is just past it. I'm right behind you.'"],
+ build:b=>{b.G(0,149);b.R(0,0,0,11,'#');
+  b.S(2,11,'@');b.S(4,11,'N');b.S(12,11,'h');b.S(18,11,'h');b.S(22,11,'+');b.S(23,11,'+');b.S(24,11,'+');b.S(25,11,'+');
+  b.bp(28,11,['#.#.#','#####','.###.','.###.','.###.','.###.'],'CASTLE TOWER',26,36);
+  b.S(40,11,'K');b.S(42,11,'N');b.S(48,11,'m');b.S(54,11,'m');b.ceil(58,64,9);b.S(59,11,'n');b.R(60,61,10,11,'%');
+  b.S(66,11,'l');b.S(67,11,'r');b.wire(67,78,10);b.S(78,11,'r');b.ceil(67,79,9);b.pit(69,77,'L');b.pis(68,12,'R',4,true);b.S(69,12,'W');b.pis(78,12,'L',3,true);b.S(77,12,'W');
+  b.S(82,11,'K');b.S(84,11,'N');b.R(88,89,12,12,'E');b.R(91,92,5,11,'#');b.S(93,11,'+');b.S(94,11,'+');
+  b.pit(98,106);b.bp(98,12,['#########'],'DRAWBRIDGE',96,109);
+  b.S(114,11,'i');b.R(119,121,9,9,'=');b.S(120,8,'t');b.S(125,11,'K');b.S(130,11,'u');b.S(136,11,'h');
+  b.S(145,11,'X');b.R(149,149,0,11,'#');}},
+{name:'The Echo Chamber',w:50,boss:'echo',bossName:'The Echo',pal:PALS.heart,ending:2,
+ intro:[['Level 23: The Echo Chamber','Deep in the fort\'s cellar is a room full of static. Standing in the middle of it is a kid with a lantern.'],['','It looks exactly like Rook. It even waves like Rook. But its lantern glows purple.']],
+ notes:["MOM ON THE WALKIE: 'It's copying you, Rook. Shield and all. Use the light, just like before. Be brave, but be kind. I don't think it knows any better.'",
+  "Last lantern of Part Two. Go get 'em, kiddo."],
+ build:b=>{b.G(0,49);b.R(0,0,0,11,'#');
+  b.S(2,11,'@');b.S(5,11,'N');b.S(9,11,'H');b.S(12,11,'K');b.S(14,11,'N');
+  b.A(18,46);b.R(22,24,8,8,'-');b.R(39,41,8,8,'-');b.R(29,34,5,5,'-');b.S(32,8,'b');
   b.R(47,49,0,11,'#');}}];
+const ENDING2=[['','The light washed over the Echo... and it stopped. It looked at its purple lantern. Then it looked at Rook\'s.'],['','Then it did something nobody expected. It waved. A real wave, not a copied one.'],['','"It\'s lonely," said Mom, catching up. "Just like the Signal was. It only wanted someone to talk to."'],['','Rook waved back. The static settled into a tiny glowing shape, like a firefly, and floated over to sit on his lantern.'],['THE END','Lowmere got rebuilt: bridges, barns, towers, and one very bouncy slime park. And Rook got a new friend who giggles exactly like him.']];
+
 
 const CUTLINES=["The light went through her like sunrise through a window.",
   "The static peeled away like old paint. And there, blinking and tired, was Mom.",
@@ -391,7 +528,7 @@ const CUTLINES=["The light went through her like sunrise through a window.",
   "Far below, the Signal went quiet. Not gone. Just... finally heard. And finally asleep."];
 
 /* ---------- state ---------- */
-const SOLID=new Set(['#','C','B','W','=','D','V','d','s','S','F','p','a','Q','n','%','I','J']);
+const SOLID=new Set(['E','#','C','B','W','=','D','V','d','s','S','F','p','a','Q','n','%','I','J']);
 const STABLE=new Set(['#','C','B','W','=','D','d','s','S','p','Q','n','%','I']);
 const PUSH=new Set(['C','B','W']);
 let LV,P,ents=[],plats=[],proj=[],parts=[],boss=null,bossOn=false,bossDone=false,gatesOn=false,cp,crum=new Map(),lvlIdx=0,pw={dj:0,dash:0,light:0,grip:0},state='title',time=0,shake=0,toastT=0,toastMsg='',nameT=0,burst=null,tips={},camX=0,camY=0,cut=null,maxLvl=0;
@@ -411,7 +548,7 @@ function mkE(k,x,y,minion){const s=ESZ[k];const e={k,x:x+.5-s[0]/2,y:y+1-s[1],w:
   if(k==='flit'||k==='drop')e.y=y;if(k==='drop')e.hang=true;return e;}
 
 function loadLevel(i,keepBag){lvlIdx=i;const d=LEVELS[i],b=mk(d.w);d.build(b);
-  LV={d,w:d.w,g:b.g,arena:b.arena,read:new Set(),noteMap:new Map(),doorLink:new Map(),bossPos:null,pis:b.pistons,coast:[],levOn:new Set(),pw:new Set(),wp:new Set(),tnt:[],vents:[],t:0,plates:[],cons:[]};
+  LV={d,w:d.w,g:b.g,arena:b.arena,read:new Set(),noteMap:new Map(),doorLink:new Map(),bossPos:null,pis:b.pistons,bps:b.bps,signMap:new Map(b.bps.map(o=>[o.sign,o])),endT:0,coast:[],levOn:new Set(),pw:new Set(),wp:new Set(),tnt:[],vents:[],t:0,plates:[],cons:[]};
   ents=[];plats=[];proj=[];parts=[];boss=null;bossOn=false;bossDone=!d.boss;gatesOn=false;crum=new Map();burst=null;cut=null;
   let start={x:2,y:10};const notes=[],socks=[],doors=[];
   for(let y=0;y<16;y++)for(let x=0;x<d.w;x++){const c=LV.g[y][x];
@@ -438,6 +575,7 @@ function power(){const src=[];for(const k of LV.levOn)src.push(k);
   while(q.length){const [x,y]=q.pop().split(',').map(Number);for(const [ax,ay] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){const k=ax+','+ay;if(!vis.has(k)&&tileAt(ax,ay)==='r'){vis.add(k);q.push(k);}}}
   LV.wp=vis;const pw2=new Set();const near=(x,y)=>{for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(vis.has((x+ox)+','+(y+oy)))return true;return false;};
   for(const c of LV.cons)if(near(c.x,c.y))pw2.add(c.x+','+c.y);
+  for(const bp of LV.bps)if(bp.done)for(const k of bp.door)pw2.add(k);
   let grow=true;while(grow){grow=false;for(const c of LV.cons){const k=c.x+','+c.y;if(pw2.has(k))continue;const t=tileAt(c.x,c.y);for(const [ax,ay] of [[c.x+1,c.y],[c.x-1,c.y],[c.x,c.y+1],[c.x,c.y-1]])if(pw2.has(ax+','+ay)&&tileAt(ax,ay)===t){pw2.add(k);grow=true;break;}}}
   for(const pi of LV.pis){const on=near(pi.x,pi.y);if(on&&!pi.ext)extend(pi);else if(!on&&pi.ext)retract(pi);}
   LV.pw=pw2;}
@@ -477,7 +615,9 @@ $('bPause').onclick=()=>{initAudio();openPause();};
 $('bRes').onclick=()=>{$('pause').hidden=true;state='play';};
 $('bRestart').onclick=()=>{$('pause').hidden=true;loadLevel(lvlIdx,true);state='play';};
 $('bQuit').onclick=()=>{$('pause').hidden=true;showMenu();};
-$('bAgain').onclick=()=>{$('end').hidden=true;showMenu();};
+function showEnd(n){state='end';$('end').hidden=false;$('endH').textContent=n===1?'The End?':'The End';$('endP').textContent=n===1?'Rook saved his mom! But the Signal left a mess behind, and something small and staticky got away...':'Lowmere is rebuilt, and Rook has a new glowing friend. Thanks for playing, Wyatt!';$('bPart2').hidden=n!==1;}
+$('bPart2').onclick=()=>{$('end').hidden=true;cut=null;loadLevel(13,false);save();state='play';openDialog(LEVELS[13].intro);};
+$('bAgain').onclick=()=>{$('end').hidden=true;cut=null;showMenu();};
 $('bSnd').onclick=()=>{initAudio();muted=!muted;$('bSnd').style.opacity=muted?.4:1;};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)openPause();});
 
@@ -502,8 +642,14 @@ function doBuild(){const {c1,c2,fy}=front(),cx=Math.floor(P.x+P.w/2);
   if(P.blocks<=0){sfx('clang');toast('Your bag is empty. BREAK cracked stones to get more.');return;}
   for(const [x,y] of [[c2,fy],[c2,fy+1],[c2,fy-1],[c1,fy+1]]){const t=tileAt(x,y);if(t==='s'){fillSocket(x,y);return;}if(t==='q'&&!boxTile(P,x,y)){setT(x,y,'Q');P.blocks--;sfx('build');puff(x+.5,y+.5,8,'#ff5040',2,true);return;}}
   if(tileAt(cx,fy)==='q'&&!boxTile(P,cx,fy)){setT(cx,fy,'Q');P.blocks--;sfx('build');return;}
+  {let best=null,bs=1e9,far=false;const pcx=P.x+P.w/2,pcy=P.y+P.h/2;for(const bp of LV.bps){if(bp.done)continue;for(const [x,y] of bp.cells){if(tileAt(x,y)!=='k')continue;const d=Math.hypot(x+.5-pcx,y+.5-pcy);if(d>6)continue;if(d>3.1||boxTile(P,x,y)||ents.some(e=>boxTile(e,x,y))){far=true;continue;}const sc=d-y*.6;if(sc<bs){bs=sc;best=[x,y,bp];}}}
+    if(best){setT(best[0],best[1],'B');P.blocks--;puff(best[0]+.5,best[1]+.5,8,'#7de0ff',2,true);sfx('build');checkBP(best[2]);return;}
+    if(far&&P.ground){if(!tips.reach){tips.reach=1;toast('Get closer to the blueprint! Too high? JUMP, then press BUILD in mid-air.',3.5);}else sfx('clang');return;}}
+  const nearBP=LV.bps.some(bp=>!bp.done&&bp.cells.some(([x,y])=>tileAt(x,y)==='k'&&Math.abs(x-cx)<6&&Math.abs(y-fy)<7));
+  if(!P.ground&&(tileAt(cx,fy+1)==='k'||(!nearBP&&tileAt(cx,fy+1)==='.'))){const t0=tileAt(cx,fy+1);setT(cx,fy+1,'B');P.blocks--;puff(cx+.5,fy+1.5,6,'#c99a5b',2);sfx('build');if(t0==='k')for(const bp of LV.bps)if(bp.cells.some(c=>c[0]===cx&&c[1]===fy+1))checkBP(bp);return;}
   for(const [x,y] of [[c1,fy+1],[c2,fy+1],[c2,fy]]){if(tileAt(x,y)==='.'&&!boxTile(P,x,y)&&!ents.some(e=>boxTile(e,x,y))&&!(boss&&boxTile(boss,x,y))){setT(x,y,'B');P.blocks--;puff(x+.5,y+.5,6,'#c99a5b',2);sfx('build');return;}}
   sfx('clang');}
+function checkBP(bp){if(bp.done)return;if(bp.cells.every(([x,y])=>tileAt(x,y)!=='k'&&tileAt(x,y)!=='.')){bp.done=true;sfx('power');shake=.35;for(const [x,y] of bp.cells)puff(x+.5,y+.5,4,['#ffd27a','#7de0ff','#9cff6a','#ff6a9a'][(x+y)%4],3,true);toast(bp.name+' COMPLETE!'+(bp.door.length?' The gate is open!':''),3.2);power();}}
 function fillSocket(x,y){setT(x,y,'S');P.blocks--;sfx('door');shake=.25;const k=x+','+y;let opened=0;
   for(const [dk2,sk] of LV.doorLink)if(sk===k){const [ax,ay]=dk2.split(',').map(Number);if(tileAt(ax,ay)==='d'){setT(ax,ay,'.');puff(ax+.5,ay+.5,8,'#9aa3b5',3);opened++;}}
   puff(x+.5,y+.5,16,'#7dffc4',4,true);if(opened)toast('Click... clunk. The door grinds open.');}
@@ -511,7 +657,7 @@ function doBurst(){P.lightCd=1.4;const cx=P.x+P.w/2,cy=P.y+P.h/2,R=3.8;burst={x:
   for(let y=Math.floor(cy-R);y<=cy+R;y++)for(let x=Math.floor(cx-R);x<=cx+R;x++){if(Math.hypot(x+.5-cx,y+.5-cy)>R+.6)continue;const t=tileAt(x,y);if(t==='V'){setT(x,y,'.');puff(x+.5,y+.5,12,'#b98cff',4,true);}else if(t==='n')lightTNT(x,y);}
   for(const e of ents)if(Math.hypot(e.x+e.w/2-cx,e.y+e.h/2-cy)<=R)hurtEnt(e,e.k==='man'?99:2,Math.sign(e.x-P.x)||1,true);
   for(const p of proj)if(p.k!=='wave'&&Math.hypot(p.x-cx,p.y-cy)<=R)p.l=0;
-  if(boss&&!boss.dead&&!boss.hidden){const nx=clamp(cx,boss.x,boss.x+boss.w),ny=clamp(cy,boss.y,boss.y+boss.h);if(Math.hypot(nx-cx,ny-cy)<=R){if(boss.shield){boss.shield=false;boss.sT=6.5;puff(boss.x+boss.w/2,boss.y+boss.h/2,30,'#c9a2ff',6,true);toast('Shield broken! Hit her now!',2.4);}hitBoss(1);}}}
+  if(boss&&!boss.dead&&!boss.hidden){const nx=clamp(cx,boss.x,boss.x+boss.w),ny=clamp(cy,boss.y,boss.y+boss.h);if(Math.hypot(nx-cx,ny-cy)<=R){if(boss.shield){boss.shield=false;boss.sT=6.5;puff(boss.x+boss.w/2,boss.y+boss.h/2,30,'#c9a2ff',6,true);toast('Shield broken! Hit now!',2.4);}hitBoss(1);}}}
 function hurtP(n,sx){if(P.inv>0||P.dead||cut)return;P.hp-=n;P.inv=1.2;if(!P.ride){P.kb=.25;P.vx=(P.x+P.w/2<sx?-1:1)*8;P.vy=-8;}P.dashT=0;shake=.3;sfx('hurt');puff(P.x+P.w/2,P.y+P.h/2,10,'#ff5a6a',4,true);if(P.hp<=0)die();}
 function hurtHaz(){if(P.dead||cut)return;P.hp-=1;sfx('hurt');shake=.3;if(P.hp<=0){die();return;}P.x=P.safe.x;P.y=P.safe.y;P.vx=P.vy=0;P.inv=1;P.dashT=0;}
 function die(){P.dead=true;P.deadT=1.8;P.hp=0;if(P.ride){P.ride.s=0;P.ride=null;}sfx('die');puff(P.x+P.w/2,P.y+P.h/2,30,'#ffd27a',6,true);}
@@ -524,29 +670,30 @@ function hurtEnt(e,n,dir,force){if(e.dead)return;
 function grant(p){pw[p]=1;save();updButtons();sfx('power');shake=.4;puff(P.x+P.w/2,P.y+P.h/2,40,'#ffd27a',7,true);openDialog([[POWERS[p].t,POWERS[p].p]]);}
 
 /* ---------- bosses ---------- */
-const BTIPS={warden:'When he smashes into a wall he gets dizzy. That\'s your chance!',moth:'Double jump up and hit it, or hit it when it swoops low.',mascot:'Jump over his shockwaves. After his BIG bounce he gets dizzy!',golem:'Dodge the fireballs. After he stomps, his core glows. Hit it!',worm:'Hit the Worm when it leaps out of the ground!',queen:'Her shield blocks everything. Burst it with LIGHT!'};
+const BTIPS={slimeking:'Jump his slime waves. After his BIG bounce he gets dizzy. Bonk him!',watchman:'Dodge the fireballs. After he stomps, his searchlight flickers. Hit him!',echo:'It copies your shield! Burst it with LIGHT, then bonk it.',warden:'When he smashes into a wall he gets dizzy. That\'s your chance!',moth:'Double jump up and hit it, or hit it when it swoops low.',mascot:'Jump over his shockwaves. After his BIG bounce he gets dizzy!',golem:'Dodge the fireballs. After he stomps, his core glows. Hit it!',worm:'Hit the Worm when it leaps out of the ground!',queen:'Her shield blocks everything. Burst it with LIGHT!'};
 function startBoss(){const d=LV.d,bp=LV.bossPos,a=LV.arena;bossOn=true;gatesOn=true;sfx('boss');shake=.6;proj=[];
   const B={type:d.boss,x:bp.x,y:bp.y,vx:0,vy:0,face:-1,fl:0,iv:0,st:'intro',t:1.4,shield:false,sT:0,fire:1.5,sum:5,mv:5,spot:1,tt:0,lt:0,n:0,hidden:false,trail:[]};
-  const S={warden:[2,2.4,8],moth:[2.4,1.6,7],queen:[2.4,3,8],mascot:[2.4,2.6,9],golem:[2.6,3,10],worm:[1.8,1.8,8]}[B.type];B.w=S[0];B.h=S[1];B.hp=B.max=S[2];
-  if(B.type==='moth')B.y=2.6;else if(B.type==='queen'){B.y=6;B.shield=true;}else if(B.type==='worm'){B.hidden=true;B.ux=(a.x0+a.x1)/2;B.y=13;}else B.y=12-B.h;
+  B.ai={slimeking:'mascot',watchman:'golem',echo:'queen'}[B.type]||B.type;const S={warden:[2,2.4,8],moth:[2.4,1.6,7],queen:[2.4,3,8],mascot:[2.4,2.6,9],golem:[2.6,3,10],worm:[1.8,1.8,8],slimeking:[2.8,2.2,10],watchman:[2.4,3.2,11],echo:[1.6,2.6,10]}[B.type];B.w=S[0];B.h=S[1];B.hp=B.max=S[2];
+  if(B.ai==='moth')B.y=2.6;else if(B.ai==='queen'){B.y=6;B.shield=true;}else if(B.ai==='worm'){B.hidden=true;B.ux=(a.x0+a.x1)/2;B.y=13;}else B.y=12-B.h;
   toast(BTIPS[B.type],4);boss=B;}
 function hitBoss(n){const B=boss;if(!B||B.dead||B.st==='intro'||B.hidden)return;
-  if(B.shield){sfx('clang');puff(B.x+B.w/2,B.y+B.h/2,6,'#c9a2ff',4,true);if(!tips.sh){tips.sh=1;toast('Her shield blocks hits. Use LIGHT up close!');}return;}
+  if(B.shield){sfx('clang');puff(B.x+B.w/2,B.y+B.h/2,6,'#c9a2ff',4,true);if(!tips.sh){tips.sh=1;toast('The shield blocks hits. Use LIGHT up close!');}return;}
   if(B.iv>0)return;const half=B.max/2;B.hp-=n;
   if(B.hp>0&&B.hp<=half&&B.hp+n>half){const a=LV.arena;for(const x of [a.x0+4,a.x1-4])if(tileAt(x,11)==='.')setT(x,11,'H');toast('Hearts appeared on the floor!',2.5);}
   B.fl=.2;B.iv=.22;shake=.18;sfx('hit');puff(B.x+B.w/2,B.y+B.h/2,10,'#fff2c8',5,true);if(B.hp<=0)killBoss();}
 function killBoss(){const B=boss,a=LV.arena;B.dead=true;bossOn=false;bossDone=true;gatesOn=false;proj=[];sfx('boss');sfx('power');shake=.8;
   for(let i=0;i<4;i++)puff(B.x+B.w/2,B.y+B.h/2,25,['#ffd27a','#ff5a6a','#b98cff','#ffffff'][i],8,true);
   ents.forEach(e=>{if(e.minion)e.dead=true;});boss=null;
-  if(lvlIdx===LEVELS.length-1){ents=[];cut={ph:0,t:0,mx:B.x+B.w/2,line:0,lt:0,light:0,stand:0,t2:0};try{localStorage.setItem('lowlight-save',JSON.stringify({lvl:0,max:LEVELS.length-1,pw,blocks:0,dust:0}));}catch(e){}return;}
+  if(LV.d.ending===1){ents=[];cut={ph:0,t:0,mx:B.x+B.w/2,line:0,lt:0,light:0,stand:0,t2:0};maxLvl=Math.max(maxLvl,13);try{localStorage.setItem('lowlight-save',JSON.stringify({lvl:13,max:maxLvl,pw,blocks:0,dust:0}));}catch(e){}return;}
+  if(LV.d.ending===2){ents=[];LV.endT=2;maxLvl=LEVELS.length-1;try{localStorage.setItem('lowlight-save',JSON.stringify({lvl:13,max:maxLvl,pw,blocks:0,dust:0}));}catch(e){}return;}
   if(LV.d.shrine){const mx=Math.floor((a.x0+a.x1)/2);setT(mx,11,'P');toast('Something is glowing in the middle of the room...');}
   else toast('The gate is open. Find the exit.',3);}
 function bossGround(B,dt){B.vy=Math.min(B.vy+40*dt,22);const bx=moveX(B,B.vx*dt);const ly=moveY(B,B.vy*dt);return [bx,ly===1];}
 function waves(B){for(const s of [-1,1])proj.push({k:'wave',x:B.x+B.w/2-.27,y:12-.7,vx:s*7,vy:0,w:.55,h:.7,l:3});}
 function lob(sx,sy,tx,ty,k,t){const g=25;return {k,x:sx,y:sy,vx:(tx-sx)/t,vy:(ty-sy-.5*g*t*t)/t,r:.3,g:1,l:5};}
 function updBoss(dt){const B=boss;if(!B)return;const a=LV.arena;B.fl-=dt;B.iv-=dt;B.tt+=dt;const pcx=P.x+P.w/2,pcy=P.y+P.h/2,bcx=B.x+B.w/2;
-  if(B.st==='intro'){B.t-=dt;if(B.t<=0){B.st={warden:'walk',moth:'hover',queen:'fight',mascot:'wait',golem:'walk',worm:'under'}[B.type];B.t=B.type==='moth'?3:B.type==='mascot'?.6:2;}return;}
-  if(B.type==='warden'){
+  if(B.st==='intro'){B.t-=dt;if(B.t<=0){B.st={warden:'walk',moth:'hover',queen:'fight',mascot:'wait',golem:'walk',worm:'under'}[B.ai];B.t=B.ai==='moth'?3:B.ai==='mascot'?.6:2;}return;}
+  if(B.ai==='warden'){
     if(B.st==='walk'){B.face=pcx<bcx?-1:1;B.vx=B.face*2.4;B.t-=dt;if(B.t<=0){B.st='wind';B.t=.65;}}
     else if(B.st==='wind'){B.vx=0;B.t-=dt;if(B.t<=0){B.st='charge';sfx('dash');}}
     else if(B.st==='charge')B.vx=B.face*11;
@@ -554,31 +701,31 @@ function updBoss(dt){const B=boss;if(!B)return;const a=LV.arena;B.fl-=dt;B.iv-=d
     else if(B.st==='leap')B.lt+=dt;
     const [blk,land]=bossGround(B,dt);if(blk&&B.st==='charge'){B.st='stun';B.t=1.9;shake=.5;sfx('boss');for(let i=0;i<3;i++)proj.push({k:'rock',x:rand(a.x0+2,a.x1-2),y:2.4,vx:0,vy:0,r:.35,g:1,l:4});}
     if(land&&B.st==='leap'&&B.lt>.25){B.st='walk';B.t=2.4;shake=.4;sfx('brk');waves(B);}}
-  else if(B.type==='mascot'){
+  else if(B.ai==='mascot'){
     if(B.st==='wait'){B.vx=0;B.t-=dt;if(B.t<=0){B.n++;B.big=B.n%3===0;B.vy=B.big?-16:-12;B.vx=clamp((pcx-bcx)/(B.big?1.6:1.2),-7,7);B.st='air';B.lt=0;sfx('jump');}}
     else if(B.st==='air')B.lt+=dt;
     else if(B.st==='dizzy'){B.vx=0;B.t-=dt;if(B.t<=0){B.st='wait';B.t=.5;}}
     const [,land]=bossGround(B,dt);
     if(land&&B.st==='air'&&B.lt>.2){shake=.4;sfx('brk');waves(B);if(B.big){B.st='dizzy';B.t=1.9;for(let i=0;i<4;i++)proj.push({k:'orb',x:bcx,y:B.y+.5,vx:rand(-2.2,2.2),vy:-1.3,r:.3,l:5,col:['#ff5a6a','#ffd23f','#5ad1ff','#9cff6a'][i]});}else{B.st='wait';B.t=.55;}}}
-  else if(B.type==='golem'){
+  else if(B.ai==='golem'){
     if(B.st==='walk'){B.face=pcx<bcx?-1:1;B.vx=B.face*1.6;B.t-=dt;if(B.t<=0){B.n++;if(B.n%2){B.st='throw';B.t=.8;}else{B.st='air';B.vy=-10;B.lt=0;}B.vx=0;}}
     else if(B.st==='throw'){B.vx=0;B.t-=dt;if(B.t<=0){for(const o of [-1.6,0,1.6])proj.push(lob(bcx,B.y+.4,pcx+o,11.6,'fire',1.25));sfx('shoot');B.st='walk';B.t=2;}}
     else if(B.st==='air'){B.vx=0;B.lt+=dt;}
     else if(B.st==='cool'){B.vx=0;B.t-=dt;if(B.t<=0){B.st='walk';B.t=2;}}
     const [,land]=bossGround(B,dt);
     if(land&&B.st==='air'&&B.lt>.2){shake=.6;sfx('boom');waves(B);for(let i=0;i<3;i++)proj.push({k:'rock',x:rand(a.x0+2,a.x1-2),y:2.4,vx:0,vy:0,r:.35,g:1,l:4});B.st='cool';B.t=1.9;}}
-  else if(B.type==='worm'){
+  else if(B.ai==='worm'){
     if(B.st==='under'){B.hidden=true;B.t-=dt;B.ux+=(pcx-B.ux)*Math.min(1,dt*1.5);B.x=B.ux-B.w/2;B.y=13;if(Math.random()<.3)puff(B.ux+rand(-.6,.6),12,1,'#8a7a66',2);
       if(B.t<=0){const dir=Math.random()<.5?-1:1;B.lx0=clamp(B.ux-dir*4.5,a.x0+2,a.x1-2);B.lx1=clamp(B.lx0+dir*9,a.x0+2,a.x1-2);if(Math.abs(B.lx1-B.lx0)<5)B.lx1=clamp(B.lx0-dir*9,a.x0+2,a.x1-2);B.st='leap';B.t=0;B.hidden=false;B.spat=0;sfx('boss');shake=.4;puff(B.lx0,12,20,'#8a7a66',5);B.trail=[];}}
     else{B.t+=dt;const u=Math.min(1,B.t/2),cx=B.lx0+(B.lx1-B.lx0)*u,cy=13.2-9.4*Math.sin(u*Math.PI);B.x=cx-B.w/2;B.y=cy-B.h/2;B.face=B.lx1>B.lx0?1:-1;B.trail.unshift({x:cx,y:cy});if(B.trail.length>40)B.trail.pop();
       if(u>.42&&B.spat===0){B.spat=1;const an=Math.atan2(pcy-cy,pcx-cx);for(const o of [-.3,0,.3])proj.push({k:'orb',x:cx,y:cy,vx:Math.cos(an+o)*3.4,vy:Math.sin(an+o)*3.4,r:.27,l:6});sfx('shoot');}
       if(u>=1){B.st='under';B.t=1.7;B.ux=cx;B.hidden=true;puff(cx,12,20,'#8a7a66',5);shake=.3;}}}
-  else if(B.type==='moth'){
+  else if(B.ai==='moth'){
     if(B.st==='hover'){const mid=(a.x0+a.x1)/2,half=(a.x1-a.x0)/2-3,tx=mid+Math.sin(B.tt*.7)*half-B.w/2,ty=2.4+Math.sin(B.tt*2.1)*.5;B.x+=(tx-B.x)*Math.min(1,dt*2.5);B.y+=(ty-B.y)*Math.min(1,dt*2.5);
       B.fire-=dt;if(B.fire<=0){B.fire=1.5;proj.push({k:'orb',x:B.x+B.w/2,y:B.y+B.h,vx:rand(-.4,.4),vy:2.3,r:.26,l:6});}
       B.t-=dt;if(B.t<=0){B.st='swoop';B.t=0;B.sx=B.x;B.sy=B.y;B.tx=pcx-B.w/2;B.ty=Math.min(P.y+P.h-B.h,12-B.h);sfx('dash');}}
     else{B.t+=dt;const u=Math.min(1,B.t/2.1),ex=clamp(B.sx+2*(B.tx-B.sx),a.x0+1,a.x1-B.w);B.x=B.sx+(ex-B.sx)*u;B.y=B.sy+(B.ty-B.sy)*Math.sin(u*Math.PI);if(u>=1){B.st='hover';B.t=4.5;}}}
-  else if(B.type==='queen'){const spots=[a.x0+5,(a.x0+a.x1)/2-B.w/2,a.x1-5-B.w];
+  else if(B.ai==='queen'){const spots=[a.x0+5,(a.x0+a.x1)/2-B.w/2,a.x1-5-B.w];
     B.x+=(spots[B.spot]-B.x)*Math.min(1,dt*2);B.y+=(6+Math.sin(B.tt*1.5)*.5-B.y)*Math.min(1,dt*3);
     if(!B.shield){B.sT-=dt;if(B.sT<=0){B.shield=true;B.spot=(B.spot+1+(Math.random()*2|0))%3;puff(B.x+B.w/2,B.y+B.h/2,20,'#b98cff',5,true);}}
     else{B.mv-=dt;if(B.mv<=0){B.mv=5.5;B.spot=(B.spot+1)%3;}}
@@ -642,6 +789,7 @@ function update(dt){LV.t+=dt;
   proj=proj.filter(p=>p.l>0&&p.y<18);
   for(const p of parts){p.l-=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}parts=parts.filter(p=>p.l>0);
   if(burst){burst.t+=dt;if(burst.t>.5)burst=null;}
+  if(LV.endT>0){LV.endT-=dt;if(LV.endT<=0)openDialog(ENDING2,()=>showEnd(2));}
   shake=Math.max(0,shake-dt);toastT-=dt;nameT-=dt;updCam(dt);
   for(const k in pressed)delete pressed[k];}
 const ventOn=(v,t)=>((t+v.x*.37)%3)<1,ventWarn=(v,t)=>{const m=(t+v.x*.37)%3;return m>2.5;};
@@ -661,7 +809,8 @@ function updPlayer(dt){if(P.dead){P.deadT-=dt;if(P.deadT<=0)respawn();return;}
       else if(P.wallT>0){P.vy=-15;P.vx=-P.wallD*8;P.kb=.17;P.face=-P.wallD;P.wallT=0;P.buf=0;P.jumps=1;P.dashAir=true;sfx('jump');puff(P.x+(P.wallD>0?P.w:0),P.y+P.h*.6,6,'#d9d2c0',2);}
       else if(pw.dj&&P.jumps<2){P.vy=-14;P.jumps=2;P.buf=0;sfx('jump2');puff(P.x+P.w/2,P.y+P.h,10,'#ffd27a',3,true);}}}
   for(const t of P.trail)t.l-=dt;P.trail=P.trail.filter(t=>t.l>0);
-  P.ground=false;P.on=null;const blocked=moveX(P,P.vx*dt,true);const pb=P.y+P.h;if(moveY(P,P.vy*dt)===1)P.ground=true;
+  P.ground=false;P.on=null;const blocked=moveX(P,P.vx*dt,true);const pb=P.y+P.h,imp=P.vy;if(moveY(P,P.vy*dt)===1)P.ground=true;
+  if(P.ground&&imp>2){const fy0=Math.floor(P.y+P.h+.02);let sl=false;for(let x=Math.floor(P.x+.01);x<=Math.floor(P.x+P.w-.01);x++)if(tileAt(x,fy0)==='E')sl=true;if(sl){P.vy=-(Math.max(17,Math.min(23,imp*.95))+(keys.J?3:0));P.ground=false;P.jumps=1;P.coy=0;P.dashAir=true;sfx('jump2');puff(P.x+P.w/2,P.y+P.h,10,'#9cff6a',3,true);}}
   if(!P.ground&&P.vy>=0)for(const pl of plats){if(pb<=pl.y+.06&&P.y+P.h>=pl.y&&P.x+P.w>pl.x+.05&&P.x<pl.x+pl.w-.05){P.y=pl.y-P.h;P.vy=0;P.ground=true;P.on=pl;}}
   if(blocked&&pw.grip&&!P.ground&&ax&&P.dashT<=0){const d=P.vx>=0?1:-1;if(ax===d||ax===P.face){P.wallT=.12;P.wallD=ax;if(P.vy>0&&Math.random()<.3)puff(P.x+(ax>0?P.w:0),P.y+P.h*.5,1,'#d9d2c0',1);if(!tips.grip){tips.grip=1;toast('Sliding! Press JUMP to kick off the wall.',2.5);}}}
   if(P.ground){P.coy=.1;P.jumps=0;P.dashAir=true;P.wallT=0;
@@ -684,6 +833,7 @@ function updPlayer(dt){if(P.dead){P.deadT-=dt;if(P.deadT<=0)respawn();return;}
     if(t==='K'&&cp.k!==k){cp={x:x+.15,y:y+1-P.h,k};P.hp=P.max;sfx('cp');puff(x+.5,y+.3,16,'#ffd27a',3,true);toast('Lantern lit. You\'ll wake up here if the dark gets you.');save();}
     else if(t==='N'&&!LV.read.has(k)){LV.read.add(k);sfx('pick');openDialog([['',LV.noteMap.get(k)]]);return;}
     else if(t==='H'){setT(x,y,'.');P.hp=Math.min(P.max,P.hp+2);sfx('pick');puff(x+.5,y+.5,10,'#ff5a6a',3,true);}
+    else if(t==='+'){setT(x,y,'.');P.blocks+=6;sfx('pick');puff(x+.5,y+.5,10,'#c99a5b',3,true);toast('+6 stones!',1.4);}
     else if(t==='R'){setT(x,y,'.');P.dust++;sfx('pick');puff(x+.5,y+.5,10,'#ff3b30',3,true);toast('Red dust! Use BUILD next to broken wire to fix it.',2.6);}
     else if(t==='P'){setT(x,y,'.');grant(LV.d.shrine);return;}
     else if(t==='X'&&bossDone){nextLevel();return;}}
@@ -705,7 +855,7 @@ function updCut(dt){const c=cut;c.t+=dt;c.light=Math.min(1,c.light+dt*.25);
     if(c.t>1.2)c.stand=Math.min(1,c.stand+dt*.7);if((Math.abs(d)<=.1||c.t>7)&&c.stand>=1){c.ph=1;c.lt=0;}}
   else if(c.ph===1){c.lt+=dt;P.face=1;if(c.line>=3){const tx=c.mx-.55-P.w;if(P.x<tx)P.x=Math.min(tx,P.x+dt*2);if(Math.random()<.08)puff(c.mx-.4,10.2,1,'#ff6a8a',1.2,true,.18);}
     if((c.lt>.7&&(pressed.J||pressed.A||pressed.OK))||c.lt>7){c.line++;c.lt=0;if(c.line>=CUTLINES.length){c.ph=2;c.t2=0;}}}
-  else{c.t2+=dt;if(c.t2>12||(c.t2>4&&(pressed.J||pressed.A||pressed.OK))){state='end';$('end').hidden=false;cut.ph=3;}}
+  else{c.t2+=dt;if(c.t2>12||(c.t2>4&&(pressed.J||pressed.A||pressed.OK))){showEnd(1);cut.ph=3;}}
   shake=Math.max(0,shake-dt);updCam(dt);}
 
 function updCam(dt,snap){const vw=W/T,vh=H/T;let tx=P.x+P.w/2-vw/2+P.face*1.2+(P.ride?3:0),ty=P.y+P.h/2-vh*.55;
@@ -729,6 +879,7 @@ function drawBG(){const p=LV.d.pal,g=ctx.createLinearGradient(0,0,0,H);g.addColo
       if(k==='cave'||k==='heart'){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+w/2,h*.8);ctx.lineTo(x+w,0);ctx.fill();ctx.beginPath();ctx.moveTo(x,base+T);ctx.lineTo(x+w*.5,base+T-h*.45);ctx.lineTo(x+w,base+T);ctx.fill();}
       else if(k==='pipes'){ctx.fillRect(x,0,w*.35,H);ctx.fillRect(x-w*.2,base-h*.6,w*1.4,T*.4);}
       else if(k==='shelves'){ctx.fillRect(x,base-h*1.2,w,h*1.2+T*3);ctx.fillStyle='rgba(0,0,0,.25)';for(let s=1;s<5;s++)ctx.fillRect(x,base-h*1.2+s*h*.24,w,2);ctx.fillStyle=li?p.near:p.far;}
+      else if(k==='forest'){ctx.fillRect(x+w*.42,base-h*1.6,w*.16,h*1.6+T*3);circ(x+w/2,base-h*1.6,w*.75);circ(x+w*.2,base-h*1.35,w*.5);circ(x+w*.8,base-h*1.4,w*.5);}
       else if(k==='cliffs'){ctx.beginPath();ctx.moveTo(x-w*.3,base+T);ctx.lineTo(x+w*.2,base-h*1.1);ctx.lineTo(x+w*.8,base-h*.9);ctx.lineTo(x+w*1.3,base+T);ctx.fill();}
       else{ctx.fillRect(x,base-h,w,h+T*3);if(k==='foundry'&&li===0&&it.win[0]<.3){ctx.fillRect(x+w*.3,base-h-T*2.5,w*.3,T*2.5);}
         if(li===0&&k!=='foundry'){for(let i=0;i<6;i++)if(it.win[i]<(k==='site'?.2:.12)){ctx.fillStyle=k==='site'?'rgba(140,220,255,.4)':'rgba(255,200,110,.5)';ctx.fillRect(x+w*(.2+(i%2)*.45),base-h+T*(.6+(i>>1)*1.1),T*.25,T*.3);ctx.fillStyle=p.far;}}}}
@@ -779,6 +930,12 @@ function drawTiles(){const p=LV.d.pal,x0=Math.max(0,Math.floor(camX)),x1=Math.mi
     case 'a':{ctx.fillStyle='#a07a4c';ctx.fillRect(X,Y,S,S);ctx.fillStyle='#6b4f30';ctx.fillRect(X+T*.38,Y,T*.24,S);ctx.fillRect(X,Y+T*.38,S,T*.24);ctx.strokeStyle='#4a3422';ctx.lineWidth=2;ctx.strokeRect(X+1,Y+1,T-2,T-2);break;}
     case 'n':{const lit=LV.tnt.some(o=>o.x===x&&o.y===y),fl=lit&&Math.floor(time*10)%2;ctx.fillStyle=fl?'#ffffff':'#c8281e';ctx.fillRect(X,Y,S,S);ctx.fillStyle='#f1e7d0';ctx.fillRect(X,Y+T*.35,S,T*.3);ctx.fillStyle='#1a1414';ctx.font='bold '+Math.round(T*.26)+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('TNT',X+T/2,Y+T*.51);if(lit)light(x+.5,y+.5,2,.8);break;}
     case '%':{ctx.fillStyle='#4a3e32';ctx.fillRect(X,Y,S,S);ctx.fillStyle='#6b5a46';circ(X+T*.3,Y+T*.35,T*.22);circ(X+T*.72,Y+T*.62,T*.25);ctx.fillStyle='#3a3026';circ(X+T*.3,Y+T*.78,T*.15);break;}
+    case 'k':{const pu=.45+Math.sin(time*3+x+y)*.25;ctx.fillStyle='rgba(125,224,255,'+(pu*.18)+')';ctx.fillRect(X,Y,S,S);ctx.strokeStyle='rgba(125,224,255,'+pu+')';ctx.lineWidth=2;ctx.setLineDash([T*.18,T*.12]);ctx.strokeRect(X+2,Y+2,T-4,T-4);ctx.setLineDash([]);if((x+y)%3===0)light(x+.5,y+.5,.8,.25);break;}
+    case 'Z':{const bp=LV.signMap.get(x+','+y);ctx.fillStyle='#5a4028';ctx.fillRect(X+T*.44,Y+T*.1,T*.12,T*.9);const bw=T*3.4,bh=T*.95,bx=X+T/2-bw/2,by=Y-T*1.25;ctx.fillStyle='#8a6a42';rr(bx,by,bw,bh,4);ctx.strokeStyle='#4a3422';ctx.lineWidth=2;ctx.strokeRect(bx+2,by+2,bw-4,bh-4);
+      if(bp){const n=bp.cells.filter(([cx2,cy2])=>tileAt(cx2,cy2)!=='k').length;ctx.fillStyle='#fff4d6';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.round(T*.24)+'px "Special Elite",monospace';ctx.fillText(bp.done?bp.name+' ✓':'BUILD A '+bp.name,X+T/2,by+bh*.36,bw-8);ctx.font=Math.round(T*.2)+'px "Special Elite",monospace';ctx.fillStyle=bp.done?'#9cff6a':'#ffd27a';ctx.fillText(bp.done?'DONE!':n+' / '+bp.cells.length+' blocks',X+T/2,by+bh*.74,bw-8);}
+      light(x+.5,y-.8,2.2,.7);break;}
+    case '+':{const bb=Math.sin(time*3+x)*T*.04;ctx.fillStyle='#8a6a42';ctx.fillRect(X+T*.12,Y+T*.3+bb,T*.76,T*.7);ctx.strokeStyle='#4a3422';ctx.lineWidth=2;ctx.strokeRect(X+T*.12,Y+T*.3+bb,T*.76,T*.7);ctx.fillStyle='#fff4d6';ctx.fillRect(X+T*.44,Y+T*.42+bb,T*.12,T*.46);ctx.fillRect(X+T*.27,Y+T*.59+bb,T*.46,T*.12);light(x+.5,y+.6,1,.45);break;}
+    case 'E':{ctx.fillStyle='rgba(110,220,110,.9)';ctx.fillRect(X,Y,S,S);ctx.fillStyle='rgba(60,160,70,.9)';ctx.fillRect(X+T*.2,Y+T*.2,T*.6,T*.6);ctx.fillStyle='rgba(220,255,220,.6)';ctx.fillRect(X+T*.12,Y+T*.1,T*.25,T*.1);const up=y>0?LV.g[y-1][x]:'#';if(!SOLID.has(up)){ctx.fillStyle='rgba(200,255,200,.8)';ctx.fillRect(X,Y,S,T*.08);}light(x+.5,y+.5,1,.35);break;}
     case 'g':{if(!gatesOn)break;ctx.fillStyle='rgba(200,30,60,.45)';ctx.fillRect(X,Y,S,S);ctx.fillStyle='rgba(255,220,230,.7)';for(let i=0;i<3;i++)ctx.fillRect(X+Math.random()*T,Y+Math.random()*T,T*.4,1.5);light(x+.5,y+.5,1.2,.4);break;}
     case 'K':{const on=cp.k===x+','+y;ctx.fillStyle='#2c2620';ctx.fillRect(X+T*.45,Y+T*.25,T*.1,T*.75);ctx.fillStyle='#3a3028';ctx.fillRect(X+T*.3,Y,T*.4,T*.36);ctx.fillStyle=on?'#ffd27a':'#6b5a3a';ctx.fillRect(X+T*.36,Y+T*.06,T*.28,T*.24);light(x+.5,y+.2,on?3.4:1.4,on?.95:.5);break;}
     case 'N':{const b2=Math.sin(time*3+x)*T*.05;ctx.save();ctx.translate(X+T*.5,Y+T*.7+b2);ctx.rotate(-.15);ctx.fillStyle='#efe3c6';ctx.fillRect(-T*.25,-T*.3,T*.5,T*.55);ctx.fillStyle='#8a7a60';for(let i=0;i<3;i++)ctx.fillRect(-T*.17,-T*.18+i*T*.13,T*.34,1.5);ctx.restore();light(x+.5,y+.6,1.3,.6);break;}
@@ -837,6 +994,17 @@ function drawBoss(){const B=boss;if(!B)return;const X=sx(B.x),Y=sy(B.y),w=B.w*T,
     for(let i=B.trail.length-1;i>0;i-=4){const t=B.trail[i];const r=T*(.75-i/40*.35);ctx.fillStyle=i%8?'#4a3a5a':'#5e4a72';circ(sx(t.x),sy(t.y),r);}
     ctx.fillStyle=fl?'#fff':'#6e5a86';circ(cx,Y+h/2,w*.5);ctx.fillStyle='#1a1020';circ(cx+B.face*w*.2,Y+h*.55,w*.22);ctx.fillStyle='#3a3a44';for(let i=0;i<3;i++)ctx.fillRect(cx+B.face*w*.08,Y+h*(.45+i*.07),w*.28*B.face,1.5);
     ctx.strokeStyle='#9a9aa8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,Y);ctx.lineTo(cx-B.face*w*.2,Y-h*.4);ctx.stroke();ctx.fillStyle='#ff3b4e';circ(cx-B.face*w*.2,Y-h*.4,T*.08);eyes.push([cx-B.face*w*.05,Y+h*.3,'#ffe066',w*.07]);light(B.x+B.w/2,B.y+B.h/2,3,.6);}
+  else if(B.type==='slimeking'){const sq=B.st==='wait'?1+Math.sin(time*12)*.05:B.st==='dizzy'?1.1:.9;ctx.fillStyle=fl?'#fff':'rgba(90,200,100,.88)';ctx.beginPath();ctx.ellipse(cx,Y+h*.62,w*.52*sq,h*.5/sq,0,Math.PI,0);ctx.lineTo(cx+w*.52*sq,Y+h);ctx.lineTo(cx-w*.52*sq,Y+h);ctx.fill();ctx.fillStyle='rgba(220,255,220,.45)';ell(cx-w*.22,Y+h*.38,w*.12,h*.08);
+    ctx.fillStyle='#ffd23f';const cy2=Y+h*.62-h*.5/sq;ctx.beginPath();ctx.moveTo(cx-w*.2,cy2+h*.04);ctx.lineTo(cx-w*.2,cy2-h*.18);ctx.lineTo(cx-w*.1,cy2-h*.06);ctx.lineTo(cx,cy2-h*.22);ctx.lineTo(cx+w*.1,cy2-h*.06);ctx.lineTo(cx+w*.2,cy2-h*.18);ctx.lineTo(cx+w*.2,cy2+h*.04);ctx.fill();
+    ctx.fillStyle='#0a2a10';ctx.beginPath();ctx.arc(cx,Y+h*.68,w*.14,0,Math.PI);ctx.fill();eyes.push([cx-w*.16,Y+h*.52,'#0a2a10',w*.06],[cx+w*.16,Y+h*.52,'#0a2a10',w*.06]);if(B.st==='dizzy')stars(cx,cy2-h*.2,w);light(B.x+B.w/2,B.y+B.h/2,3.4,.6);}
+  else if(B.type==='watchman'){const hot=B.st==='cool';ctx.fillStyle=fl?'#fff':'#5a606c';rr(X+w*.1,Y+h*.3,w*.8,h*.5,6);ctx.fillStyle=fl?'#fff':'#434852';ctx.fillRect(X+w*.18,Y+h*.78,w*.2,h*.22);ctx.fillRect(X+w*.62,Y+h*.78,w*.2,h*.22);ctx.fillRect(X-w*.06,Y+h*.34,w*.18,h*.38);ctx.fillRect(X+w*.88,Y+h*.34,w*.18,h*.38);
+    rr(X+w*.22,Y+h*.04,w*.56,h*.26,6);ctx.fillStyle='#22252d';ctx.fillRect(cx-w*.02,Y-h*.08,w*.04,h*.12);ctx.fillStyle='#ff3b30';circ(cx,Y-h*.08,w*.05);ctx.fillStyle='#ffd23f';for(let i=0;i<4;i++)ctx.fillRect(X+w*(.2+i*.17),Y+h*.6,w*.08,h*.04);
+    const on=!hot||Math.floor(time*12)%2;eyes.push([cx+B.face*w*.08,Y+h*.17,on?'#fff6c0':'#555',w*.11]);if(on)light(B.x+B.w/2+B.face*2,B.y+B.h*.4,3.5,.7);if(hot)stars(cx,Y-h*.12,w);light(B.x+B.w/2,B.y+B.h/2,2.8,.55);}
+  else if(B.type==='echo'){ctx.save();ctx.globalAlpha=.75+Math.random()*.25;const ox=Math.random()<.1?rand(-T*.2,T*.2):0;drawKid(X+ox,Y,w,h,pcxFace(B),false,true,true);ctx.restore();
+    {const f2=pcxFace(B);ctx.fillStyle='#b98cff';ctx.fillRect(X+w/2+f2*w*.58-w*.1,Y+h*.56,w*.2,h*.12);}for(let i=0;i<14;i++){const g=Math.random()*255|0;ctx.fillStyle='rgba('+g+','+g+','+g+',.6)';ctx.fillRect(X+Math.random()*w,Y+Math.random()*h,T*.2,2);}
+    eyes.push([cx-w*.06,Y+h*.26,'#d7b8ff',w*.05],[cx+w*.12,Y+h*.26,'#d7b8ff',w*.05]);
+    if(B.shield){ctx.strokeStyle='rgba(185,140,255,.85)';ctx.lineWidth=Math.max(2,T*.08);ctx.setLineDash([T*.4,T*.25]);ctx.lineDashOffset=-time*40;ctx.beginPath();ctx.arc(cx,Y+h/2,h*.75,0,7);ctx.stroke();ctx.setLineDash([]);}
+    light(B.x+B.w/2,B.y+B.h/2,3.4,.6);}
   else if(B.type==='moth'){const f=Math.sin(time*12);ctx.fillStyle=fl?'#fff':'#3a2f4a';for(const s of [-1,1]){ctx.save();ctx.translate(cx+s*w*.12,Y+h*.45);ctx.rotate(s*(.25+f*.25));ell(s*w*.26,0,w*.32,h*.55);ctx.fillStyle='#d9c27a';circ(s*w*.3,-h*.05,w*.08);ctx.fillStyle='#1a1222';circ(s*w*.3,-h*.05,w*.04);ctx.restore();ctx.fillStyle=fl?'#fff':'#3a2f4a';}
     ctx.fillStyle='#6b5a7a';ell(cx,Y+h*.5,w*.1,h*.42);circ(cx,Y+h*.1,w*.08);ctx.strokeStyle='#6b5a7a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx-w*.03,Y+h*.05);ctx.quadraticCurveTo(cx-w*.15,Y-h*.3,cx-w*.25,Y-h*.2);ctx.moveTo(cx+w*.03,Y+h*.05);ctx.quadraticCurveTo(cx+w*.15,Y-h*.3,cx+w*.25,Y-h*.2);ctx.stroke();
     ctx.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<6;i++)ctx.fillRect(X+Math.random()*w,Y+Math.random()*h,T*.3,1.5);eyes.push([cx-w*.03,Y+h*.1,'#ff3b4e',w*.03],[cx+w*.03,Y+h*.1,'#ff3b4e',w*.03]);light(B.x+B.w/2,B.y+B.h/2,3.2,.55);}
@@ -846,13 +1014,14 @@ function drawBoss(){const B=boss;if(!B)return;const X=sx(B.x),Y=sy(B.y),w=B.w*T,
     eyes.push([cx-w*.09,Y+h*.14,'#ffffff',w*.035],[cx+w*.09,Y+h*.14,'#ffffff',w*.035]);
     if(B.shield){ctx.strokeStyle='rgba(185,140,255,.85)';ctx.lineWidth=Math.max(2,T*.08);ctx.setLineDash([T*.4,T*.25]);ctx.lineDashOffset=-time*40;ctx.beginPath();ctx.arc(cx,Y+h/2,Math.max(w,h)*.72,0,7);ctx.stroke();ctx.setLineDash([]);}
     light(B.x+B.w/2,B.y+B.h/2,3.6,.6);}}
+function pcxFace(B){return P.x+P.w/2<B.x+B.w/2?-1:1;}
 function stars(cx,y,w){ctx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=time*5+i*2.1;circ(cx+Math.cos(a)*w*.35,y+Math.sin(a)*w*.06,w*.04);}}
 
-function drawKid(X,Y,w,h,f,run,lant){const cx=X+w/2,ph=time*14,l1=run?Math.sin(ph)*w*.16:0;
+function drawKid(X,Y,w,h,f,run,lant,ghost){const cx=X+w/2,ph=time*14,l1=run?Math.sin(ph)*w*.16:0;
   ctx.fillStyle='#1b1c25';ctx.fillRect(cx-w*.26+l1,Y+h*.78,w*.18,h*.22);ctx.fillRect(cx+w*.08-l1,Y+h*.78,w*.18,h*.22);
-  ctx.fillStyle='#2e4a52';rr(cx-w*.38,Y+h*.4,w*.76,h*.42,w*.15);
-  ctx.fillStyle='#a8323e';ctx.fillRect(cx-w*.36,Y+h*.4,w*.72,h*.07);ctx.fillRect(cx-f*w*.36-(f>0?w*.28:0),Y+h*.42+Math.sin(time*9)*2,w*.28,h*.05);
-  ctx.fillStyle='#3d3430';circ(cx,Y+h*.25,w*.44);ctx.fillStyle='#e9dccb';circ(cx+f*w*.1,Y+h*.27,w*.28);
+  ctx.fillStyle=ghost?'#4a3a7a':'#2e4a52';rr(cx-w*.38,Y+h*.4,w*.76,h*.42,w*.15);
+  ctx.fillStyle=ghost?'#8a5ad0':'#a8323e';ctx.fillRect(cx-w*.36,Y+h*.4,w*.72,h*.07);ctx.fillRect(cx-f*w*.36-(f>0?w*.28:0),Y+h*.42+Math.sin(time*9)*2,w*.28,h*.05);
+  ctx.fillStyle=ghost?'#2a2040':'#3d3430';circ(cx,Y+h*.25,w*.44);ctx.fillStyle=ghost?'#c8b8f0':'#e9dccb';circ(cx+f*w*.1,Y+h*.27,w*.28);
   ctx.fillStyle='#14141c';circ(cx+f*w*.02,Y+h*.26,w*.05);circ(cx+f*w*.2,Y+h*.26,w*.05);
   if(lant){const lx=cx+f*w*.58,ly=Y+h*.6+(run?Math.sin(ph*.5)*2:0);ctx.strokeStyle='#2e4a52';ctx.lineWidth=w*.15;ctx.beginPath();ctx.moveTo(cx+f*w*.15,Y+h*.5);ctx.lineTo(lx,ly-h*.08);ctx.stroke();
     ctx.fillStyle='#3a2f20';ctx.fillRect(lx-w*.15,ly-h*.08,w*.3,h*.2);ctx.fillStyle='#ffd27a';ctx.fillRect(lx-w*.1,ly-h*.04,w*.2,h*.12);}}
