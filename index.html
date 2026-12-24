@@ -681,7 +681,7 @@ const ov=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const boxTile=(o,x,y)=>o.x<x+1&&o.x+o.w>x&&o.y<y+1&&o.y+o.h>y;
 
 let fails={},preview=false,brain=new Set();
-function store(o){if(preview)return;try{localStorage.setItem('lowlight-save',JSON.stringify(Object.assign({lvl:lvlIdx,max:maxLvl,pw,blocks:P?P.blocks:0,dust:P?P.dust:0,fails,stars:[...brain],v:5},o||{})));}catch(e){}}
+function store(o){if(preview)return;try{localStorage.setItem('lowlight-save',JSON.stringify(Object.assign({lvl:lvlIdx,max:maxLvl,pw,blocks:P?P.blocks:0,dust:P?P.dust:0,fails,stars:[...brain],bugs:[...bugs],park,v:5},o||{})));}catch(e){}}
 function save(){maxLvl=Math.max(maxLvl,lvlIdx);store();}
 /* saves from before Part Three stop at level 23: open Part Three for them */
 const PART3=23,topLvl=s=>{const m=Math.max(s.max|0,s.lvl|0);return !s.v&&m===PART3-1?PART3:(s.v|0)<4&&m===BONUS-1?BONUS:(s.v|0)<5&&m===LESSON?ZOMBIE:m;};
@@ -693,7 +693,7 @@ function mkE(k,x,y,minion){const s=ESZ[k];const e={k,x:x+.5-s[0]/2,y:y+1-s[1],w:
   if(k==='flit'||k==='drop')e.y=y;if(k==='drop')e.hang=true;if(k==='hand'){e.y=y;e.s=0;}return e;}
 
 function loadLevel(i,keepBag){lvlIdx=i;const d=LEVELS[i],b=mk(d.w);d.build(b);
-  LV={d,w:d.w,g:b.g,arena:b.arena,read:new Set(),noteMap:new Map(),doorLink:new Map(),bossPos:null,pis:b.pistons,bps:b.bps,signMap:new Map(b.bps.map(o=>[o.sign,o])),endT:0,coast:[],levOn:new Set(),pw:new Set(),wp:new Set(),tnt:[],vents:[],t:0,plates:[],cons:[],freed:d.amos||0,woke:0,quizDoor:new Set(),saved:[0,b.g.flat().filter(c=>c==='z').length],quiz:b.quizzes.map(([x,q])=>mkBoard(x+4.5,[x+.5,x+4.5,x+8.5],q,x+12)).concat(POPS[i]?[mkBoard(POPS[i][0]+6,[2,6,10].map(k=>POPS[i][0]+k),POPS[i][1],0)]:[]),bells:[0,b.g.flat().filter(c=>c==='o').length]};
+  LV={d,w:d.w,g:b.g,arena:b.arena,read:new Set(),noteMap:new Map(),doorLink:new Map(),bossPos:null,pis:b.pistons,bps:b.bps,signMap:new Map(b.bps.map(o=>[o.sign,o])),endT:0,coast:[],levOn:new Set(),pw:new Set(),wp:new Set(),tnt:[],vents:[],t:0,plates:[],cons:[],freed:d.amos||0,woke:0,quizDoor:new Set(),tricks:new Set(),score:0,pops:[],air:null,bug:0,saved:[0,b.g.flat().filter(c=>c==='z').length],quiz:b.quizzes.map(([x,q])=>mkBoard(x+4.5,[x+.5,x+4.5,x+8.5],q,x+12)).concat(POPS[i]?[mkBoard(POPS[i][0]+6,[2,6,10].map(k=>POPS[i][0]+k),POPS[i][1],0)]:[]),bells:[0,b.g.flat().filter(c=>c==='o').length]};
   ents=[];plats=[];proj=[];parts=[];boss=null;bossOn=false;bossDone=!d.boss;gatesOn=false;crum=new Map();burst=null;cut=null;
   let start={x:2,y:10};const notes=[],socks=[],doors=[];
   for(let y=0;y<16;y++)for(let x=0;x<d.w;x++){const c=LV.g[y][x];
@@ -753,9 +753,9 @@ $('dlg').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();if(st
 function toast(m,t){toastMsg=m;toastT=t||3.2;}
 function updButtons(){$('bD').style.visibility=pw.dash?'visible':'hidden';$('bE').style.visibility=pw.light?'visible':'hidden';$('bH').style.display=pw.hook?'grid':'none';}
 function showMenu(){state='title';if(LV)LV.paint=false;$('menu').hidden=false;const s=loadSave();$('bCont').hidden=!s;maxLvl=s?topLvl(s):0;$('bPart3').hidden=preview||!(s&&maxLvl>=PART3&&(s.lvl|0)<PART3);$('bNew').hidden=preview;$('bPeek').hidden=!preview;if(preview){$('bCont').hidden=true;maxLvl=LEVELS.length-1;}
-  const ch=$('chap');ch.innerHTML='';$('chapL').hidden=!s&&!preview;$('chapL').textContent=preview?'Grown-up preview: pick any level. Part Three starts at 24, 28 is the rope swing, 29 is the boring teacher and 30 is the zombies. Nothing here is saved.':'Replay a level'+(((s||{}).stars||[]).length?' (Brain Stars: '+s.stars.length+' of '+POPN+')':'');if(s||preview){for(let i=0;i<LEVELS.length;i++){const b=document.createElement('button');b.textContent=String(i+1)+(!preview&&s&&(s.stars||[]).includes(i)?'\u2605':'');b.title=LEVELS[i].name;b.disabled=i>maxLvl;b.onclick=()=>startAt(i);ch.appendChild(b);}}}
-function startAt(i,full){initAudio();const s=loadSave()||{};pw=Object.assign({dj:0,dash:0,light:0,grip:0,hook:0},s.pw||{});fails=s.fails||{};brain=new Set(preview?[]:s.stars||[]);maxLvl=topLvl(s);if(i>=PART3)pw.dj=pw.dash=pw.light=pw.grip=1;if(i>PART3)pw.hook=1;if(preview){pw={dj:+(i>0),dash:+(i>1),light:+(i>4),grip:+(i>7),hook:+(i>PART3)};fails={};}$('menu').hidden=true;loadLevel(i);P.blocks=s.blocks|0;P.dust=s.dust|0;state='play';openDialog(full||(preview&&i===PART3)?LEVELS[i].intro:LEVELS[i].intro.slice(-1));}
-$('bNew').onclick=()=>{initAudio();pw={dj:0,dash:0,light:0,grip:0,hook:0};tips={};fails={};brain=new Set();maxLvl=0;$('menu').hidden=true;loadLevel(0);save();state='play';openDialog(LEVELS[0].intro);};
+  const ch=$('chap');ch.innerHTML='';$('chapL').hidden=!s&&!preview;$('chapL').textContent=preview?'Grown-up preview: pick any level. Part Three starts at 24, 28 is the rope swing, 29 is the boring teacher and 30 is the zombies. Nothing here is saved.':'Replay a level'+(s&&((s.stars||[]).length||(s.bugs||[]).length||parkTotal(s.park))?' (Brain Stars: '+(s.stars||[]).length+' of '+POPN+', Golden Bugs: '+(s.bugs||[]).length+' of '+BUGN+', Parkour: '+parkTotal(s.park)+')':'');if(s||preview){for(let i=0;i<LEVELS.length;i++){const b=document.createElement('button');b.textContent=String(i+1)+(!preview&&s&&(s.stars||[]).includes(i)?'\u2605':'');b.title=LEVELS[i].name;b.disabled=i>maxLvl;b.onclick=()=>startAt(i);ch.appendChild(b);}}}
+function startAt(i,full){initAudio();const s=loadSave()||{};pw=Object.assign({dj:0,dash:0,light:0,grip:0,hook:0},s.pw||{});fails=s.fails||{};brain=new Set(preview?[]:s.stars||[]);bugs=new Set(preview?[]:s.bugs||[]);park=preview?{}:Object.assign({},s.park);maxLvl=topLvl(s);if(i>=PART3)pw.dj=pw.dash=pw.light=pw.grip=1;if(i>PART3)pw.hook=1;if(preview){pw={dj:+(i>0),dash:+(i>1),light:+(i>4),grip:+(i>7),hook:+(i>PART3)};fails={};}$('menu').hidden=true;loadLevel(i);P.blocks=s.blocks|0;P.dust=s.dust|0;state='play';openDialog(full||(preview&&i===PART3)?LEVELS[i].intro:LEVELS[i].intro.slice(-1));}
+$('bNew').onclick=()=>{initAudio();pw={dj:0,dash:0,light:0,grip:0,hook:0};tips={};fails={};brain=new Set();bugs=new Set();park={};maxLvl=0;$('menu').hidden=true;loadLevel(0);save();state='play';openDialog(LEVELS[0].intro);};
 $('bCont').onclick=()=>{const s=loadSave();if(!s)return;startAt(clamp(s.lvl|0,0,LEVELS.length-1));};
 function openPause(){if(state!=='play')return;state='pause';$('pause').hidden=false;}
 $('bPause').onclick=()=>{initAudio();openPause();};
@@ -763,7 +763,7 @@ $('bRes').onclick=()=>{$('pause').hidden=true;state='play';};
 $('bRestart').onclick=()=>{$('pause').hidden=true;loadLevel(lvlIdx,true);state='play';};
 $('bQuit').onclick=()=>{$('pause').hidden=true;showMenu();};
 let endN=1;
-function showEnd(n){endN=n;state='end';$('end').hidden=false;$('endH').textContent=n<3?'The End?':n===5?'Class Dismissed!':n===6?'School\'s Out!':'The End';$('endP').textContent=['Rook saved his mom! But the Signal left a mess behind, and something small and staticky got away...','Lowmere is rebuilt, and Rook has a new glowing friend. But out past the last telephone pole, something very tall is listening...','The wires are quiet, Amos is home, and Rook has the best hook in Lowmere. Thanks for playing, Wyatt! (Psst... Amos built you a present.)','You rang '+LV.bells[0]+' of '+LV.bells[1]+' bells. '+(LV.bells[0]>=LV.bells[1]?'That is ALL of them. Amos says you can keep the hat!':'Can you find them all next time?'),'The whole school is awake, and Professor Humdrum is on page TWO. Great thinking, Wyatt! (Hang on. Did somebody just cough?)','You cured '+LV.saved[0]+' of '+LV.saved[1]+' classmates and one very old professor. But where did that football go? To be continued...'][n-1];$('bPart2').textContent=['Play Part Two','Play Part Three','Play the Bonus Level','Next Level: The Longest Lesson','Next Level: Zombie School'][n-1]||'';$('bPart2').hidden=n>5;}
+function showEnd(n){endN=n;state='end';$('end').hidden=false;$('endH').textContent=n<3?'The End?':n===5?'Class Dismissed!':n===6?'School\'s Out!':'The End';$('endP').textContent=['Rook saved his mom! But the Signal left a mess behind, and something small and staticky got away...','Lowmere is rebuilt, and Rook has a new glowing friend. But out past the last telephone pole, something very tall is listening...','The wires are quiet, Amos is home, and Rook has the best hook in Lowmere. Thanks for playing, Wyatt! (Psst... Amos built you a present.)','You rang '+LV.bells[0]+' of '+LV.bells[1]+' bells. '+(LV.bells[0]>=LV.bells[1]?'That is ALL of them. Amos says you can keep the hat!':'Can you find them all next time?'),'The whole school is awake, and Professor Humdrum is on page TWO. Great thinking, Wyatt! (Hang on. Did somebody just cough?)','You cured '+LV.saved[0]+' of '+LV.saved[1]+' classmates and one very old professor. But where did that football go? To be continued in Part Four: The Mean Virus! (Virus named by Wyatt.)'][n-1];$('bPart2').textContent=['Play Part Two','Play Part Three','Play the Bonus Level','Next Level: The Longest Lesson','Next Level: Zombie School'][n-1]||'';$('bPart2').hidden=n>5;}
 $('bPart2').onclick=()=>{const i=endN===1?13:endN===2?PART3:endN===3?BONUS:endN===4?LESSON:ZOMBIE;$('end').hidden=true;cut=null;loadLevel(i,false);save();state='play';openDialog(LEVELS[i].intro);};
 let taps=[];$('logo').addEventListener('click',()=>{const n=Date.now();taps=taps.filter(x=>n-x<3000);taps.push(n);if(taps.length>=5&&!preview){taps=[];preview=true;sfx('power');showMenu();}});
 $('bPeek').onclick=()=>{preview=false;showMenu();};
@@ -1010,7 +1010,7 @@ function updRide(dt){const co=P.ride;co.s+=8*dt;const c=coAt(co,co.s);
 function update(dt){LV.t+=dt;
   if(cut){updCut(dt);for(const k in pressed)delete pressed[k];return;}
   for(const pl of plats){const o=pl.x;pl.x+=pl.dir*pl.sp*dt;if(pl.x>pl.x0+pl.rng){pl.x=pl.x0+pl.rng;pl.dir=-1;}if(pl.x<pl.x0){pl.x=pl.x0;pl.dir=1;}pl.dx=pl.x-o;if(P.on===pl&&!P.dead)moveX(P,pl.dx,true);}
-  updPlayer(dt);if(state!=='play'&&state!=='dialog'){for(const k in pressed)delete pressed[k];return;}
+  updPlayer(dt);if(state==='play')parkour(dt);if(state!=='play'&&state!=='dialog'){for(const k in pressed)delete pressed[k];return;}
   power();
   for(const o of LV.tnt){o.t-=dt;if(o.t<=0&&tileAt(o.x,o.y)==='n')boom(o.x,o.y);}LV.tnt=LV.tnt.filter(o=>o.t>0&&tileAt(o.x,o.y)==='n');
   for(const [k,c] of crum){c.t-=dt;if(c.st==='shake'&&c.t<=0){setT(c.x,c.y,'_');c.st='gone';c.t=3;puff(c.x+.5,c.y+.3,6,'#6b5640',2);}else if(c.st==='gone'&&c.t<=0&&!boxTile(P,c.x,c.y)){setT(c.x,c.y,'F');crum.delete(k);}}
@@ -1108,7 +1108,7 @@ function updCut(dt){const c=cut;c.t+=dt;c.light=Math.min(1,c.light+dt*.25);
 
 function updCam(dt,snap){const vw=W/T,vh=H/T;let tx=P.x+P.w/2-vw/2+P.face*1.2+(P.ride?3:0),ty=P.y+P.h/2-vh*(lvlIdx>=PART3?.7:.55);if(P.sw){tx=(P.sw.x+P.x+P.w/2)/2-vw/2+P.face*1.2;ty=P.sw.y+SWL-vh*.62;}
   if((bossOn||cut)&&LV.arena){const a=LV.arena,aw=a.x1-a.x0+1;tx=aw<=vw?a.x0+aw/2-vw/2:clamp(tx,a.x0,a.x1+1-vw);}
-  if(bossOn&&boss&&boss.ai==='moth')ty=Math.min(ty,3.2);if(LV.d.boss==='lineman'&&(bossOn||LV.endT>0))ty=Math.min(ty,2.2);if(LV.d.lesson&&!P.sw)ty=Math.min(ty,1.7);else if(!bossOn&&!P.ride&&LV.quiz.some(s=>!s.done&&Math.abs(s.cx-P.x)<8.5))ty=Math.min(ty,2.3);tx=clamp(tx,0,Math.max(0,LV.w-vw));ty=vh>=16?(16-vh)/2:clamp(ty,0,16-vh);
+  if(bossOn&&boss&&boss.ai==='moth')ty=Math.min(ty,3.2);if(LV.d.boss==='lineman'&&(bossOn||LV.endT>0))ty=Math.min(ty,2.2);if(LV.d.lesson&&!P.sw)ty=Math.min(ty,1.7);else if(!bossOn&&!P.ride&&LV.quiz.some(s=>!s.done&&Math.abs(s.cx-P.x)<8.5))ty=Math.min(ty,2.3);tx=clamp(tx,0,Math.max(0,LV.w-vw));ty=vh>=16?(16-vh)/2:clamp(ty,0,16-vh);if(P.y<1.5&&!bossOn&&!cut&&!P.dead)ty=Math.min(ty,P.y-2.6);
   if(snap){camX=tx;camY=ty;}else{const k=Math.min(1,dt*6);camX+=(tx-camX)*k;camY+=(ty-camY)*k;}}
 
 
@@ -1331,17 +1331,46 @@ const QUIZ=[[['2, 4, 6, 8, ...','10','9','12'],['7 + 8','15','14','16'],['10, 20
  [['1, 4, 9, 16, ...','25','20','24'],['1, 1, 2, 3, 5, 8, ...','13','11','16'],['12 x 3','36','32','39'],['99 + 99','198','188','199'],['25 x 4','100','75','125'],['It has keys but opens no doors','PIANO','DOOR','JAIL'],['3 cats: count the legs AND tails','15','12','14'],['81, 27, 9, ...','3','6','1'],['Heavier: a pound of rocks or a pound of feathers?','SAME','ROCKS','FEATHERS'],['1000 - 1','999','900','1001']],
  [['The tube from your mouth to your stomach','ESOPHAGUS','TRACHEA','INTESTINE'],['Which planet is the hottest?','VENUS','MERCURY','MARS'],['Which one is a mammal?','DOLPHIN','SHARK','PENGUIN'],['What is a baby kangaroo called?','JOEY','CUB','KIT'],['How many bones does a shark have?','0','206','12'],['What does ENORMOUS mean?','HUGE','ANGRY','TINY'],['7 x 8','56','54','48'],['144, 72, 36, ...','18','12','24'],['Which organ pumps your blood?','HEART','LIVER','LUNGS'],['When is a NOCTURNAL animal awake?','NIGHT','NOON','WINTER'],['How many hearts does an octopus have?','3','1','8'],['Which star is closest to Earth?','THE SUN','POLARIS','SIRIUS'],['The more you take, the more you leave behind','FOOTSTEPS','COOKIES','MONEY'],['How many sides do 3 hexagons have?','18','15','24'],['Which dinosaur had three horns?','TRICERATOPS','STEGOSAURUS','T. REX']],
  [['Where is the smallest bone in your body?','EAR','TOE','NOSE'],['What is the biggest organ you have?','SKIN','LIVER','BRAIN'],['Which planet is less dense than water?','SATURN','EARTH','MARS'],['Which galaxy do we live in?','MILKY WAY','ANDROMEDA','ORION'],['What does METAMORPHOSIS mean?','CHANGING','SLEEPING','FLYING'],['Where is your THORAX?','CHEST','KNEE','THUMB'],['What is an animal that eats only plants?','HERBIVORE','CARNIVORE','OMNIVORE'],['What does TRANSPARENT mean?','SEE-THROUGH','SHINY','BROKEN'],['15 x 6','90','80','96'],['1, 3, 6, 10, 15, ...','21','20','25'],['2, 3, 5, 7, 11, 13, ...','17','15','16'],['1000 - 376','624','634','724'],['Who studies fossils?','PALEONTOLOGIST','ASTRONOMER','ARCHITECT'],['If yesterday was Monday, what is tomorrow?','WEDNESDAY','TUESDAY','THURSDAY'],['It has a neck but no head','BOTTLE','GIRAFFE','HAT'],['What does RELUCTANT mean?','UNWILLING','EXCITED','SLEEPY'],['How many minutes does sunlight take to reach Earth?','8','1','60']]];
+/* ---------- parkour points and Golden Bugs: rewards for going where nobody planned ---------- */
+/* level index -> column of the wall top where a Golden Bug sits */
+const BUGS={2:[24,'Walls? What walls?'],19:[73,'The builder forgot to put a roof on this.'],9:[61,'TOP SECRET. Emphasis on TOP.'],13:[26,'You were supposed to BUILD that. Oh well!'],14:[31,'Nice view of the farm from up here.'],16:[70,'Slime cannot climb. You can.'],17:[117,'The road goes that way. You went THIS way.'],18:[61,'Now receiving: one very sneaky kid.'],21:[73,'Best way into a fort? Over it.'],23:[28,'Even the Lineman never looked up here.'],28:[23,'Skipping class? No. Skipping the CEILING.'],29:[40,'Zombies never look up.']};
+const BUGN=Object.keys(BUGS).length;let bugs=new Set(),park={};
+const parkTotal=o=>Object.values(o||{}).reduce((a,b)=>a+(b|0),0);
+function saveExtras(){if(preview)return;const s=loadSave();if(!s)return;s.stars=[...brain];s.bugs=[...bugs];s.park=park;try{localStorage.setItem('lowlight-save',JSON.stringify(s));}catch(e){}}
+function trick(key,name,n){if(LV.tricks.has(key))return;LV.tricks.add(key);LV.score+=n;park[lvlIdx]=Math.max(park[lvlIdx]|0,LV.score);LV.pops=LV.pops.filter(p=>p.t<.4).concat({s:name+' +'+n,t:0,big:n>=150});chime(n>=150?[0,2,4,7]:[2,4]);puff(P.x+P.w/2,P.y+P.h,n>=150?26:10,'#ffd27a',4,true);saveExtras();}
+/* a pit column has nothing to stand on (ceilings do not count) */
+function pitCol(x){for(let y=5;y<16;y++)if(solidAt(x,y)||tileAt(x,y)==='-')return false;return true;}
+function parkour(dt){for(const p of LV.pops)p.t+=dt;LV.pops=LV.pops.filter(p=>p.t<1.8);
+  if(P.dead||P.ride||cut||bossOn||P.doze>0||P.inv>.95){LV.air=null;return;}
+  if(P.hook||P.sw){if(LV.air)LV.air.hook=1;else LV.air={x:P.x+P.w/2,hook:1};return;}
+  if(!P.ground){if(!LV.air)LV.air={x:P.x+P.w/2,hook:0};return;}
+  const a=LV.air,px=P.x+P.w/2;LV.air=null;
+  if(a&&!a.hook&&!P.on){let run=0,best=0,at=0;const x0=Math.floor(Math.min(a.x,px)),x1=Math.floor(Math.max(a.x,px));for(let x=x0;x<=x1;x++){if(pitCol(x)){run++;if(run>best){best=run;at=x-run+1;}}else run=0;}
+    if(best>=4){let ring=0;for(let x=at;x<at+best;x++)for(let y=0;y<12;y++)if(tileAt(x,y)==='G'||tileAt(x,y)==='U')ring=1;
+      trick('gap'+at,ring?'NO RINGS!':best>=12?'LEGENDARY JUMP!':best>=8?'HUGE JUMP!':best>=6?'BIG JUMP!':'NICE JUMP!',best*10*(ring?2:1));}}
+  if(P.y+P.h<.1){let x=Math.floor(px);if(!solidAt(x,0))x=solidAt(x+1,0)?x+1:x-1;while(x>0&&solidAt(x-1,0))x--;trick('top'+x,'OVER THE TOP!',100);
+    const b=BUGS[lvlIdx];if(b&&!LV.bug&&Math.abs(px-b[0]-.5)<.9){LV.bug=1;const nw=!bugs.has(lvlIdx);bugs.add(lvlIdx);sfx('power');puff(b[0]+.5,-.5,40,'#ffd23f',6,true);trick('bug',nw?'GOLDEN BUG!':'HELLO AGAIN, BUG!',200);
+      openDialog([['You found a bug! (The good kind.)','"'+b[1]+'" That makes '+bugs.size+' of '+BUGN+' Golden Bugs.']]);}}}
+function drawBug(){const b=BUGS[lvlIdx];if(!b||LV.bug)return;const x=b[0]+.5+Math.sin(time*.8)*.35,X=sx(x),Y=sy(0),f=Math.cos(time*.8)>0?1:-1,u=T*.5;if(X<-T*3||X>W+T*3)return;
+  /* gold dust drifts down the wall: a hint for sharp eyes */
+  ctx.fillStyle='#ffd23f';for(const s of [-1,1]){let e=b[0];while(solidAt(e+s,0))e+=s;for(let i=0;i<3;i++){const t=(time*.16+i/3+(s>0?.17:0))%1;ctx.globalAlpha=(1-t)*(.5+.5*Math.sin(time*9+i*2));circ(sx(e+.5+s*(.75+Math.sin(time+i*2)*.12)),sy(t*8.5),T*.05);}}ctx.globalAlpha=1;
+  ctx.save();ctx.translate(X,Y);ctx.scale(f*u,u);ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle='#3a2508';ctx.lineWidth=.07;for(let i=0;i<3;i++){const l=Math.sin(time*14+i*2)*.08;ctx.beginPath();ctx.moveTo(-.35+i*.35,-.25);ctx.lineTo(-.42+i*.42+l,0);ctx.stroke();}
+  ctx.fillStyle='#8a5a12';ctx.beginPath();ctx.arc(.62,-.4,.22,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(.7,-.58);ctx.quadraticCurveTo(.8,-.9,1,-.85);ctx.moveTo(.6,-.6);ctx.quadraticCurveTo(.62,-.95,.8,-.98);ctx.stroke();
+  const g=ctx.createLinearGradient(0,-1,0,0);g.addColorStop(0,'#fff0a0');g.addColorStop(.5,'#ffc42e');g.addColorStop(1,'#c07a10');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-.68,-.2);ctx.quadraticCurveTo(-.6,-.95,0,-.95);ctx.quadraticCurveTo(.55,-.9,.55,-.2);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-.05,-.95);ctx.lineTo(-.05,-.2);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(.7,-.44,.08,0,7);ctx.fill();ctx.fillStyle='#1a1008';ctx.beginPath();ctx.arc(.72,-.44,.04,0,7);ctx.fill();ctx.restore();}
+function drawTricks(){LV.pops.forEach((p,i)=>{const a=Math.min(1,(1.8-p.t)*2);ctx.save();ctx.globalAlpha=a;ctx.font='bold '+Math.round(T*(p.big?.72:.52)*Math.min(1,.5+p.t*4))+'px "Special Elite",monospace';ctx.textAlign='center';ctx.textBaseline='middle';const x=clamp(sx(P.x+P.w/2),T*4.2,W-T*4.2),y=Math.max(T*2.6,sy(P.y-.9)-p.t*T*.7)+i*T*.75;ctx.lineJoin='round';ctx.lineWidth=T*.16;ctx.strokeStyle='rgba(20,12,24,.9)';ctx.strokeText(p.s,x,y);ctx.fillStyle=p.big?'#ffe05a':'#ffd9a0';ctx.fillText(p.s,x,y);ctx.restore();});}
+
 /* ---------- zombie school ---------- */
 const ZOMBIE=29,ENDING6=n=>[['','Professor Humdrum un-stuck himself from the lectern with a loud POP. "Good heavens," he said. "Was I... groaning?"'],
  ['',n[0]>=n[1]?'All '+n[1]+' classmates came running out to the playground, every one of them back to normal. "Rook saved the WHOLE class!" yelled Milo.':n[0]+' classmates were already outside. The other '+(n[1]-n[0])+' wandered out behind them, yawning and turning pink again. It wears off, once somebody breaks the spell.'],
  ['','"You wanted my brain," Rook told the Professor. "Well, naturally," said the Professor. "It is an excellent brain."'],
- ['','But the green cough had to come from somewhere. Rook looked across the grass. There was one football lying there, all alone.'],
- ['','It had a small green smudge on it. The smudge was glowing. And while Rook watched, the football rolled away... uphill.']];
+ ['','But the green cough had to come from somewhere. Rook looked across the grass. There was one football lying there, with a small, glowing, green smudge on it.'],
+ ['','"I have read about this," Mom whispered on the walkie. "First it makes you groan. Then it makes you selfish. They call it the MEAN VIRUS."'],
+ ['','And while Rook watched, the football rolled away... uphill.']];
 /* pop quizzes: level index -> [left edge, how hard] */
 const POPS={2:[127,0],4:[12,0],6:[96,1],8:[22,1],9:[134,1],11:[27,2],13:[39,2],14:[107,2],16:[75,3],18:[119,3],21:[42,3],23:[92,4]};
 const POPN=Object.keys(POPS).length;
-function saveStars(){if(preview)return;const s=loadSave();if(!s)return;s.stars=[...brain];try{localStorage.setItem('lowlight-save',JSON.stringify(s));}catch(e){}}
-function popPrize(s){s.done=true;const nw=!brain.has(lvlIdx);brain.add(lvlIdx);saveStars();P.hp=Math.min(P.max,P.hp+1);P.blocks+=2;sfx('power');for(let i=0;i<3;i++)puff(s.cx+(i-1)*3,5,14,'#ffe08a',5,true);
+function popPrize(s){s.done=true;const nw=!brain.has(lvlIdx);brain.add(lvlIdx);saveExtras();P.hp=Math.min(P.max,P.hp+1);P.blocks+=2;sfx('power');for(let i=0;i<3;i++)puff(s.cx+(i-1)*3,5,14,'#ffe08a',5,true);
   toast(nw?'BRAIN STAR! That makes '+brain.size+' of '+POPN+'.':'Still got it! A heart and 2 stones for you.',3);}
 const CURED=['Huh? Is it recess?','Why am I green?!','Did I miss lunch?','Thanks, Rook!','I dreamed about chalk...','Ew, was I DROOLING?','My arms are tired.','Best. Thursday. Ever.','Do we have homework?','Run! I mean... hi!','Whoa. Zombie nap.'];
 const GROAN=['Braaains...','Uuurrgh...','Rrrecesss...','Hoooomework...','Mmmmath...'];
@@ -1691,7 +1720,7 @@ function drawPlayer(){if(P.dead)return;for(const t of P.trail){ctx.globalAlpha=t
 function render(){ctx.setTransform(DPR,0,0,DPR,0,0);lights=[];eyes=[];
   if(cut&&cut.ph>=2){drawTown();return;}if(LV.paint&&AMOSPIC.ok){drawPainting();return;}
   drawBG();ctx.save();if(shake>0)ctx.translate(rand(-1,1)*shake*14,rand(-1,1)*shake*14);
-  drawBoards();drawTiles();drawSlates();drawCoasters();drawPlats();drawEnts();drawBoss();
+  drawBoards();drawTiles();drawBug();drawSlates();drawCoasters();drawPlats();drawEnts();drawBoss();
   if(cut){if(ART.ready){if(cut.ph>=1&&cut.line>=3)spr('hug',0,sx(cut.mx-.65),sy(12)+.03*T,true);else spr('mom',cut.stand<.5?0:1,sx(cut.mx),sy(12)+.03*T,true);}else drawMom(sx(cut.mx),sy(12),-1,cut.stand);light(cut.mx,10.5,3+cut.light*4,1);}
   if(LV.freed)drawAmos(LV.freed);if(LV.woke){showProf(sx(LV.woke),sy(LV.wokeY||10),T,{awake:1});light(LV.woke,(LV.wokeY||10)-1.6,5,1);}
   drawPlayer();
@@ -1712,7 +1741,7 @@ function render(){ctx.setTransform(DPR,0,0,DPR,0,0);lights=[];eyes=[];
     else{const col=p.col||(p.k==='goo'?'#9cff6a':p.k==='fire'?'#ff8a2a':'#ff6a9a');ctx.fillStyle=col;ctx.globalAlpha=.35;circ(X,Y,p.r*T*1.8);ctx.globalAlpha=1;circ(X,Y,p.r*T);ctx.fillStyle='#fff';circ(X,Y,p.r*T*.4);}}
   for(const p of parts)if(p.glow){ctx.globalAlpha=Math.min(1,p.l*2);ctx.fillStyle=p.c;ctx.fillRect(sx(p.x),sy(p.y),p.s*T,p.s*T);}ctx.globalAlpha=1;
   if(burst){ctx.strokeStyle='rgba(255,236,180,'+(1-burst.t*2)+')';ctx.lineWidth=T*.2;ctx.beginPath();ctx.arc(sx(burst.x),sy(burst.y),(0.5+burst.t*7)*T,0,7);ctx.stroke();}
-  if(!cut){echoFriend();drawMarks();if(LV.d.lesson)drawLessonTop();if(LV.saved[1])drawZombieTop();}ctx.restore();if(LV.d.lesson)drawSleep();drawHUD();}
+  if(!cut){echoFriend();drawMarks();drawTricks();if(LV.d.lesson)drawLessonTop();if(LV.saved[1])drawZombieTop();}ctx.restore();if(LV.d.lesson)drawSleep();drawHUD();}
 
 function drawTown(){const c=cut,t=c.t2;const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1530');g.addColorStop(1,'#2a3358');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   seed=4242;ctx.fillStyle='#fff';for(let i=0;i<60;i++){const x=rnd()*W,y=rnd()*H*.5;ctx.globalAlpha=.4+Math.sin(time*2+i)*.3;ctx.fillRect(x,y,1.5,1.5);}ctx.globalAlpha=1;
@@ -1738,6 +1767,7 @@ function drawHUD(){if(state==='title')return;ctx.textBaseline='middle';const m=1
     ctx.fillStyle=ready?'rgba(255,201,107,.22)':'rgba(255,255,255,.08)';rr(px,m+29,58,20,10);if(!ready){ctx.fillStyle='rgba(255,201,107,.35)';rr(px,m+29,58*(1-clamp(cd,0,1)),20,10);}
     ctx.fillStyle=ready?'#ffd27a':'rgba(241,231,208,.6)';ctx.font='11px "Special Elite",monospace';ctx.textAlign='center';ctx.fillText(POWERS[k].name,px+29,m+40);ctx.textAlign='left';px+=63;}
   if(LV.bells[1]){ctx.fillStyle='#ffd27a';ctx.font='16px "Special Elite",monospace';ctx.fillText('Bells '+LV.bells[0]+' / '+LV.bells[1],m+2,m+66);}
+  if(LV.score){ctx.fillStyle='#ffd27a';ctx.font='16px "Special Elite",monospace';ctx.fillText('Parkour '+LV.score,m+2,m+(LV.bells[1]?90:66));}
   ctx.textAlign='center';
   if(nameT>0&&state==='play'&&!bossOn){ctx.globalAlpha=Math.min(1,nameT);ctx.font='400 '+Math.round(clamp(W*.05,26,46))+'px Creepster,cursive';ctx.fillStyle='#ffc96b';ctx.fillText(LV.d.name,W/2,H*.22);ctx.globalAlpha=1;}
   if(boss&&bossOn){const bw=Math.min(W*(boss.ai==='lineman'||boss.bd?.4:.6),440),bx=W/2-bw/2,by=boss.ai==='lineman'||boss.bd?H-14:Math.max(88,H*.14);ctx.font='15px "Special Elite",monospace';ctx.fillStyle='#f1e7d0';ctx.fillText(LV.d.bossName,W/2,by-14);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,bw,10);ctx.fillStyle=boss.shield?'#b98cff':'#e0435a';ctx.fillRect(bx,by,bw*Math.max(0,boss.hp)/boss.max,10);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.strokeRect(bx,by,bw,10);}
